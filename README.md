@@ -191,7 +191,23 @@ Files are never served directly from the bucket: the application checks that the
 
 - `/health/` reports whether the database works and whether the background worker has been seen in the last two minutes (`"worker": "ok"`, `"stale"` or `"not_seen"`).
 - `python manage.py cleanup` lists leftover temporary folders and stored files that no record uses. Nothing is deleted unless you add `--delete`. Files changed in the last hour are always kept, because they may belong to work in progress.
-- Log-in is limited to 5 failed attempts per username and 20 per network address in 15 minutes; sign-up to 10 per address per hour. Behind a reverse proxy, make sure the proxy passes the real client address, or every visitor will share one limit.
+- Log-in is limited to 5 failed attempts per username and 20 per network address in 15 minutes; sign-up to 10 per address per hour. Behind a reverse proxy, set `DJANGO_TRUSTED_PROXY_COUNT` to the number of proxies that add to `X-Forwarded-For` (1 on Render), or every visitor will share one limit.
+
+### Putting it online on Render (free plan)
+
+The repository includes a `Dockerfile` and `deploy/start.sh` for Render's free plan (DEC-025). One container runs migrations, the background worker and the web server, and FFmpeg is installed in the image.
+
+1. In Render, create a **Web Service** from this repository with the **Docker** runtime and the **Free** instance type.
+2. Set these environment variables (Render keeps them secret):
+   - `DJANGO_SECRET_KEY` — a long random value (see `.env.example`).
+   - `DJANGO_TRUST_PROXY_SSL_HEADER=True` and `DJANGO_TRUSTED_PROXY_COUNT=1`.
+   - `FFMPEG_THREADS=1`.
+   - `DATABASE_URL` and the `STORAGE_S3_*` values for Supabase (see the sections above). **Without them, the database and all files are lost every time the free service restarts, redeploys or goes to sleep.**
+   - Optionally the `AI_TEXT_*` values to switch AI writing on.
+3. Deploy. Render's address (`RENDER_EXTERNAL_HOSTNAME`) is trusted automatically; add any own domain to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
+4. Open `/health/` on the new address; it should report `"database": "ok"` and, after a few seconds, `"worker": "ok"`.
+
+The free service sleeps after 15 minutes without visitors and takes about a minute to wake. The worker sleeps with it, so a job that was running is marked as interrupted and can be started again. Make previews rather than final 1080p videos on the free plan, because it has only 512 MB of memory.
 
 ### Running checks and tests
 

@@ -259,6 +259,30 @@ See `docs/ARCHITECTURE.md`, section 17, for the candidate zero-budget tools and 
 - FFmpeg rendering must use short, low-resolution previews during development, with bounded concurrency.
 - Database work does not need local resources, because PostgreSQL runs on Supabase (DEC-018) and tests use SQLite.
 
+### DEC-025: Hosting on Render's Free Plan in One Docker Container
+
+**Status:** Accepted (the owner asked on 2026-12-22 for the studio to be put online on Render before trying a real AI provider)
+
+**Date:** 2026-12-22
+
+**Context:** OPEN-010 asked for a hosting environment that fits DEC-016. The owner already uses Render. Render's free web services cost nothing and need no payment card, but they have 512 MB of memory, sleep after 15 minutes without visitors, lose local files on every restart or redeploy, and cannot have a separate background worker.
+
+**Decision:**
+- Build a Docker image (`Dockerfile`) based on `python:3.13-slim` with FFmpeg from Debian, so video rendering works on the host. Render's free plan accepts Docker services.
+- Run the web server and the background worker in one container (`deploy/start.sh`): migrations run first, the worker runs in the background and is restarted if it exits, and Gunicorn serves the site with one process and four threads to stay within 512 MB. `RUN_WORKER_IN_WEB=false` turns the built-in worker off if a separate worker is used later.
+- Serve static files with WhiteNoise (MIT licence), compressed, when debug is off.
+- Trust Render's address automatically through `RENDER_EXTERNAL_HOSTNAME`, accept Render's HTTPS header with `DJANGO_TRUST_PROXY_SSL_HEADER=True`, and take the visitor's address for rate limits from the last `X-Forwarded-For` entry with `DJANGO_TRUSTED_PROXY_COUNT=1`.
+- Lasting data must not live in the container: use Supabase PostgreSQL (`DATABASE_URL`) and a private Supabase Storage bucket (`STORAGE_S3_*`) as in DEC-018. Without them the site still runs, but every restart, redeploy or sleep empties the database and the files.
+
+**Alternatives considered:** Render's native Python runtime (FFmpeg availability on it is not guaranteed); a separate Render background worker (paid only); Render's free PostgreSQL (expires after a fixed period, which DEC-018 already ruled out); `imageio-ffmpeg` wheels (ship FFmpeg but not FFprobe, which DEC-023 needs).
+
+**Consequences:**
+- When the site sleeps, the worker sleeps too. A job that is running at that moment is marked as interrupted when the site wakes, and the user starts it again. Pages that wait for a job refresh every 5 seconds, which keeps the site awake while someone watches.
+- The first visit after a sleep takes about a minute while the container starts.
+- Rendering a final 1080p video competes with the web server for 512 MB; previews are the safer choice on this plan.
+
+**Review conditions:** Revisit when there are real users, when renders fail for lack of memory, or when a budget allows a paid instance or a separate worker.
+
 ### DEC-024: Reliability and Security Hardening Before Public Use
 
 **Status:** Accepted
@@ -445,7 +469,7 @@ The following topics remain open until explicitly decided and recorded.
 | OPEN-007 | Authentication | Initial account and access requirements |
 | OPEN-008 | Background processing | When a job queue and separate workers become necessary; at zero budget, prefer a database-backed approach that needs no extra service |
 | ~~OPEN-009~~ | ~~Storage~~ | **Resolved by DEC-018:** Supabase PostgreSQL and a private Supabase Storage bucket |
-| OPEN-010 | Deployment | Hosting environment and production architecture; must fit free-tier limits under DEC-016 |
+| ~~OPEN-010~~ | ~~Deployment~~ | **Resolved by DEC-025:** Render's free plan, one Docker container with the worker inside |
 | OPEN-013 | Text AI provider | Which free hosted text-generation option to use first, after verifying current terms (local models are impractical on the 8 GB development laptop; see DEC-012) |
 | OPEN-014 | Narration | Which free speech option, if any, is licensed for commercial use in the launch languages (until then, users can upload their own voice-over; DEC-023) |
 | OPEN-011 | Usage limits | Project, crawl, generation, and export limits |
