@@ -534,3 +534,39 @@ class FreeTierTests(ReportTestCase):
         provider = FakeProvider([self.valid_answer()])
         run_report(report, provider=provider)
         self.assertEqual(provider.requests[0].reasoning_effort, "low")
+
+
+class AccuracyTests(ReportTestCase):
+    """Mistakes seen in the first real report (jamiitek.com, 2026-12-24)."""
+
+    def test_email_in_footer_or_behind_cloudflare_is_found(self):
+        footer = extract_page(
+            b"<title>x</title><main><p>Karibu</p></main><footer>Email: info@duka.example</footer>",
+            START, "utf-8").technical
+        self.assertEqual(footer["emails_in_page"], 1)
+        protected = extract_page(
+            b'<title>x</title><footer><a href="/cdn-cgi/l/email-protection#abc">'
+            b'<span class="__cf_email__" data-cfemail="abc">[email&#160;protected]</span></a></footer>',
+            START, "utf-8").technical
+        self.assertEqual(protected["protected_emails"], 2)
+        in_script = extract_page(
+            b'<title>x</title><script>var e="hidden@duka.example";</script>', START, "utf-8").technical
+        self.assertEqual(in_script["emails_in_page"], 0)
+
+    def test_audit_counts_footer_email(self):
+        page = self.good_page(text=LONG_TEXT)
+        page["technical"] = dict(page["technical"], mailto_links=0, emails_in_page=0, protected_emails=1)
+        titles = [c["title"] for c in build_audit(self.make_analysis([page]))["checks"]]
+        self.assertIn("An email address is shown", titles)
+
+    def test_alt_text_detail_names_both_groups(self):
+        images = [{"url": START + f"{i}.jpg", "alt": "x" if i < 26 else ""} for i in range(34)]
+        audit = build_audit(self.make_analysis([self.good_page(images=images)]))
+        check = next(c for c in audit["checks"] if c["category"] == "media")
+        self.assertIn("26 of the 34 images found (76%) have a text description", check["detail"])
+        self.assertIn("8 (24%) have none", check["detail"])
+        self.assertEqual(audit["stats"]["images_without_alt"], 8)
+
+    def test_prompt_forbids_demos_as_testimonials(self):
+        from apps.website_analyzer.report import SYSTEM_PROMPT
+        self.assertIn("never present them as real customers, testimonials", SYSTEM_PROMPT)
