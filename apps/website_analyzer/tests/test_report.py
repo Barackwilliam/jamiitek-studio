@@ -96,8 +96,8 @@ class ReportTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()
-        cls.owner = User.objects.create_user("neema", password="x-pass-123!")
-        cls.other = User.objects.create_user("juma", password="x-pass-123!")
+        cls.owner = User.objects.create_user("neema")
+        cls.other = User.objects.create_user("juma")
         cls.project = Project.objects.create(owner=cls.owner, name="Duka", website_url=START)
 
     def make_analysis(self, pages=None, status=WebsiteAnalysis.Status.COMPLETED):

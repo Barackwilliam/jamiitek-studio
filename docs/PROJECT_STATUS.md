@@ -367,6 +367,7 @@ Implemented as recorded in DEC-026: per-page technical signals in the crawler, a
 | Check | Command or method | Result |
 |---|---|---|
 | Automated tests | `python manage.py test` (SQLite) | Passed: 353 tests, 3 skipped (35 new in `apps/website_analyzer/tests/test_report.py`, 1 in the AI adapter tests) |
+| Automated tests on PostgreSQL 16 | `python manage.py test` with a local PostgreSQL 16 `DATABASE_URL` | Passed: 353 tests, 1 skipped |
 | Migrations | `python manage.py makemigrations --check` | No changes |
 
 **Not yet verified:** a report written by a real AI provider (no key in the development sandbox; the owner adds the key on Render); the audit on a real website online (the sandbox cannot reach public websites); how long a report takes and whether it fits the provider's free-tier token limits.
