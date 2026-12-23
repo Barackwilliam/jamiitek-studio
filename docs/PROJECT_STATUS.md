@@ -26,7 +26,7 @@ The purpose is to prevent:
 
 ## 2. Current Project State
 
-The product vision, initial requirements, and proposed architecture have been documented. Phases 1 to 5 are implemented and verified with automated tests, a local test website and a local stand-in for the AI service: Django foundation, accounts and projects, secure website analysis for HTML websites, a reviewable business profile, AI-written concepts and scripts based only on confirmed facts, a private image library with poster generation, and MP4 videos made from approved scripts. Analysis has not yet been tried against real public websites, AI writing has not yet been tried with a real provider, and Supabase Storage has not yet been tried with a real bucket. AI images, narration and video do not exist yet.
+The product vision, initial requirements, and proposed architecture have been documented. Phases 1 to 5 are implemented and verified with automated tests, a local test website and a local stand-in for the AI service: Django foundation, accounts and projects, secure website analysis for HTML websites, a reviewable business profile, AI-written concepts and scripts based only on confirmed facts, a private image library with poster generation, and MP4 videos made from approved scripts. Analysis has been tried against a real public website (4.10). AI writing, including the full website report (4.11), has not yet been tried with a real provider, and Supabase Storage has not yet been tried with a real bucket. AI images, narration and video do not exist yet.
 
 As of 2026-10-27, all planned documentation files exist and have been reviewed together for consistency:
 
@@ -355,7 +355,22 @@ The owner ran the first analysis of a real website online: `https://www.jamiitek
 |---|---|---|
 | Automated tests | `python manage.py test` (SQLite) | Passed: 317 tests, 3 skipped |
 
-**Not yet verified:** the same jamiitek.com analysis run again after deployment, to compare pages chosen and text kept.
+**Verified after deployment (2026-12-24):** the owner's jamiitek.com analysis was run again online. The 8 pages chosen were home, services, about, templates, contact (without a query string), website design, JamiiBot and blog; no Kiswahili copy, no hidden code mockup, partners, portfolio and the testimonial each once, no decorative SVGs (15 images). Template preview shops ("Duka la Juma", "Serengeti Trails", "Mama Ntilie") are still read, because they sit in a "Templates" tab that visitors can open; the AI report (4.11) treats such items as examples of the business's work.
+
+### 4.11 Verification record: Full website report (audit and AI report)
+
+**Date:** 2026-12-24  
+**Environment:** local checks on Linux with Python 3.13 (SQLite)
+
+Implemented as recorded in DEC-026: per-page technical signals in the crawler, a rule-based audit with category scores shown on every finished analysis, and an AI-written report (`WebsiteReport`, worker job "website report") with an executive summary, strengths, problems, recommendations, opportunities and evidence references, written automatically after an analysis when AI is set up and on request in Kiswahili or English. The report page can be printed or saved as PDF.
+
+| Check | Command or method | Result |
+|---|---|---|
+| Automated tests | `python manage.py test` (SQLite) | Passed: 353 tests, 3 skipped (35 new in `apps/website_analyzer/tests/test_report.py`, 1 in the AI adapter tests) |
+| Automated tests on PostgreSQL 16 | `python manage.py test` with a local PostgreSQL 16 `DATABASE_URL` | Passed: 353 tests, 1 skipped |
+| Migrations | `python manage.py makemigrations --check` | No changes |
+
+**Not yet verified:** a report written by a real AI provider (no key in the development sandbox; the owner adds the key on Render); the audit on a real website online (the sandbox cannot reach public websites); how long a report takes and whether it fits the provider's free-tier token limits.
 
 ## 5. Current Blockers and Open Questions
 

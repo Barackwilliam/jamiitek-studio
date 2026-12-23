@@ -34,6 +34,12 @@ class ProviderRateLimited(ProviderError):
                "please try again later.")
 
 
+class ProviderRequestTooLarge(ProviderError):
+    code = "too_large"
+    message = ("The request is larger than the AI service allows on its current plan. "
+               "Try again later, or choose a model with higher limits.")
+
+
 class ProviderUnavailable(ProviderError):
     code = "unavailable"
     message = "The AI service is not responding right now. Your work is saved; please try again later."
