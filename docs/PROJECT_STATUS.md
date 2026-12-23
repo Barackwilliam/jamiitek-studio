@@ -370,6 +370,8 @@ Implemented as recorded in DEC-026: per-page technical signals in the crawler, a
 | Automated tests on PostgreSQL 16 | `python manage.py test` with a local PostgreSQL 16 `DATABASE_URL` | Passed: 353 tests, 1 skipped |
 | Migrations | `python manage.py makemigrations --check` | No changes |
 
+**First online run (2026-12-24):** after deployment, a new analysis of jamiitek.com (8 of 8 pages) showed the audit: 81/100 overall from 21 checks, with server answers averaging 543 ms. The automatic report failed: Groq answered HTTP 403 although its base URL, model and key were set. Groq is served through Cloudflare, which refuses Python's default `Python-urllib` user agent, so the adapter now sends its own user agent and logs the start of the provider's error text (never the key).
+
 **Not yet verified:** a report written by a real AI provider (no key in the development sandbox; the owner adds the key on Render); the audit on a real website online (the sandbox cannot reach public websites); how long a report takes and whether it fits the provider's free-tier token limits.
 
 ## 5. Current Blockers and Open Questions
