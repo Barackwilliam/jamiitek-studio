@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from apps.business_profiles.suggestions import EMAIL_PATTERN, PHONE_PATTERNS, SOCIAL_HOSTS
 
-AUDIT_VERSION = "2026-12-24.1"
+AUDIT_VERSION = "2026-12-24.2"
 
 GOOD, WARNING, PROBLEM = "good", "warning", "problem"
 STATUS_POINTS = {GOOD: 1.0, WARNING: 0.5, PROBLEM: 0.0}
@@ -63,7 +63,10 @@ def _has_phone(page):
 
 def _has_email(page):
     tech = page.technical or {}
-    return bool(tech.get("mailto_links") or EMAIL_PATTERN.search(page.text or ""))
+    return bool(
+        tech.get("mailto_links") or tech.get("emails_in_page") or tech.get("protected_emails")
+        or EMAIL_PATTERN.search(page.text or "")
+    )
 
 
 class _Audit:
@@ -332,9 +335,12 @@ def _media_checks(audit):
                   "The analyzed pages show no photos or pictures of the business's work.")
         return
     missing_alt = [p for p, image in images if not image.get("alt")]
-    share = round(100 * (len(images) - len(missing_alt)) / len(images))
-    detail = (f"{share}% of the {len(images)} images found have a text description (alt text), "
-              "used by screen readers and image search.")
+    with_alt = len(images) - len(missing_alt)
+    share = round(100 * with_alt / len(images))
+    # Both groups are spelled out, so a reader (or the AI) cannot swap them.
+    detail = (f"{with_alt} of the {len(images)} images found ({share}%) have a text description "
+              f"(alt text), used by screen readers and image search; {len(missing_alt)} "
+              f"({100 - share}%) have none.")
     if share >= 80:
         audit.add("media", GOOD, "Images have descriptions", detail)
     else:
@@ -386,6 +392,8 @@ def build_audit(analysis):
             "pages_failed": len(failed),
             "words": sum(_words(p.text) for p in pages),
             "images": sum(len(p.images or []) for p in pages),
+            "images_without_alt": sum(
+                1 for p in pages for image in (p.images or []) if not image.get("alt")),
             "languages": sorted({p.language for p in pages if p.language}),
             "average_load_ms": round(mean(timed)) if timed else None,
             "social_networks": sorted({n for p in pages for n in _social_networks(p)}),

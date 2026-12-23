@@ -132,6 +132,10 @@ def _drop_repeats(lines):
     return unique
 
 
+EMAIL_IN_TEXT = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+# Cloudflare's email obfuscation replaces addresses with a link to this path
+# and a data-cfemail attribute, so neither text nor mailto: shows the address.
+CLOUDFLARE_EMAIL_PATH = "/cdn-cgi/l/email-protection"
 WHATSAPP_LINK = re.compile(r"^(https?://(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)/|whatsapp:)", re.I)
 
 
@@ -149,6 +153,17 @@ def _technical(soup):
         [value.lower() for value in (link.get("rel") or [])] for link in soup.find_all("link")
     ]
     hrefs = [(anchor.get("href") or "").strip() for anchor in soup.find_all("a", href=True)]
+    # The whole page, footer included: contact details usually live there,
+    # while the main text leaves the footer out.
+    body = soup.body or soup
+    page_text = " ".join(
+        text for text in body.find_all(string=True)
+        if text.parent is not None and text.parent.name not in ("script", "style", "noscript", "template")
+    )
+    protected_emails = (
+        sum(1 for href in hrefs if CLOUDFLARE_EMAIL_PATH in href)
+        + len(soup.find_all(attrs={"data-cfemail": True}))
+    )
     return {
         "viewport": viewport,
         "robots": robots,
@@ -159,6 +174,8 @@ def _technical(soup):
         "tel_links": sum(1 for href in hrefs if href.lower().startswith("tel:")),
         "mailto_links": sum(1 for href in hrefs if href.lower().startswith("mailto:")),
         "whatsapp_links": sum(1 for href in hrefs if WHATSAPP_LINK.match(href)),
+        "emails_in_page": len(set(EMAIL_IN_TEXT.findall(page_text))),
+        "protected_emails": protected_emails,
     }
 
 
