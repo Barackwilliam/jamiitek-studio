@@ -305,6 +305,11 @@ AI_TEXT_DATA_NOTICE = os.environ.get("AI_TEXT_DATA_NOTICE", "").strip()
 AI_REPORT_AUTO = env_bool("AI_REPORT_AUTO", default=True)
 AI_REPORT_MAX_OUTPUT_TOKENS = int(os.environ.get("AI_REPORT_MAX_OUTPUT_TOKENS", "4096"))
 AI_REPORT_TIMEOUT = float(os.environ.get("AI_REPORT_TIMEOUT", "120"))
+# For reasoning models such as gpt-oss: "low" keeps answers within free-tier
+# token limits. Leave empty for models that do not accept the option.
+AI_TEXT_REASONING_EFFORT = os.environ.get("AI_TEXT_REASONING_EFFORT", "").strip().lower()
+# Wait this long at most when the provider asks us to slow down mid-report.
+AI_REPORT_MAX_RATE_WAIT = float(os.environ.get("AI_REPORT_MAX_RATE_WAIT", "65"))
 
 
 # Logging

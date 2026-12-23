@@ -372,6 +372,8 @@ Implemented as recorded in DEC-026: per-page technical signals in the crawler, a
 
 **First online run (2026-12-24):** after deployment, a new analysis of jamiitek.com (8 of 8 pages) showed the audit: 81/100 overall from 21 checks, with server answers averaging 543 ms. The automatic report failed: Groq answered HTTP 403 although its base URL, model and key were set. Groq is served through Cloudflare, which refuses Python's default `Python-urllib` user agent, so the adapter now sends its own user agent and logs the start of the provider's error text (never the key).
 
+**Second and third tries (2026-12-24):** with the user agent fixed, Groq answered HTTP 404 `model_not_found`: `llama-3.3-70b-versatile` was retired for free accounts on 2026-08-16 (Groq's deprecations page names `openai/gpt-oss-120b` as the replacement), so `AI_TEXT_MODEL` was changed to it on Render. Then the first answer came back as JSON that was not an object, and the automatic retry hit the free tier's limit of 8,000 tokens per minute (7,995 already used by the first answer). Now: answers wrapped in a JSON string or a one-item list are unwrapped; an unusable answer is logged (first 300 characters); a 429 with a `Retry-After` of at most `AI_REPORT_MAX_RATE_WAIT` (65 s) is waited out once; page excerpts are 800 characters with 10 headings; and `AI_TEXT_REASONING_EFFORT=low` can be set for reasoning models such as gpt-oss to keep the answer short.
+
 **Not yet verified:** a report written by a real AI provider (no key in the development sandbox; the owner adds the key on Render); the audit on a real website online (the sandbox cannot reach public websites); how long a report takes and whether it fits the provider's free-tier token limits.
 
 ## 5. Current Blockers and Open Questions

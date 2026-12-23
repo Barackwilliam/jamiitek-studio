@@ -57,6 +57,8 @@ class OpenAICompatibleProvider(TextGenerationProvider):
         }
         if request.json_output and self.json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if request.reasoning_effort:
+            payload["reasoning_effort"] = request.reasoning_effort
         return payload
 
     def _post(self, payload):
@@ -94,7 +96,8 @@ class OpenAICompatibleProvider(TextGenerationProvider):
                 if status == 413:
                     raise ProviderRequestTooLarge(f"HTTP {status}") from exc
                 if status == 429:
-                    raise ProviderRateLimited(f"HTTP {status}") from exc
+                    raise ProviderRateLimited(
+                        f"HTTP {status}", retry_after=_retry_after(exc)) from exc
                 if status >= 500 and attempt < self.retries:
                     attempt += 1
                     self.sleep(self.retry_delay)
@@ -138,3 +141,12 @@ def _error_text(exc):
         return ""
     text = " ".join(body.decode("utf-8", "replace").split())
     return text[:MAX_ERROR_LOG_CHARS]
+
+
+def _retry_after(exc):
+    """Seconds from a Retry-After header, or None."""
+    try:
+        value = float((exc.headers or {}).get("Retry-After", ""))
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 0 else None

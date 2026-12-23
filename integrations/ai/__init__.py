@@ -33,6 +33,11 @@ class ProviderRateLimited(ProviderError):
     message = ("The free AI quota has been reached for now. Your work is saved; "
                "please try again later.")
 
+    def __init__(self, detail="", retry_after=None):
+        super().__init__(detail)
+        # Seconds the provider asked us to wait, when it said so.
+        self.retry_after = retry_after
+
 
 class ProviderRequestTooLarge(ProviderError):
     code = "too_large"
@@ -57,6 +62,8 @@ class TextGenerationRequest:
     temperature: float = 0.7
     max_output_tokens: int = 2048
     json_output: bool = True
+    # "low", "medium" or "high" for reasoning models; empty sends nothing.
+    reasoning_effort: str = ""
 
 
 @dataclass(frozen=True)
