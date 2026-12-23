@@ -75,6 +75,8 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
         request, timeout = opener.requests[0]
         self.assertEqual(request.full_url, "https://ai.example/v1/chat/completions")
         self.assertEqual(request.get_header("Authorization"), f"Bearer {SECRET_KEY}")
+        # Not Python's default user agent, which Cloudflare-fronted APIs refuse with 403.
+        self.assertTrue(request.get_header("User-agent").startswith("JamiiTek-AI-Marketing-Studio/"))
         payload = json.loads(request.data)
         self.assertEqual(payload["model"], "test-model")
         self.assertEqual(payload["messages"][0], {"role": "system", "content": "system"})
@@ -150,3 +152,14 @@ class RegistryTimeoutTests(SimpleTestCase):
     def test_timeout_can_be_raised_for_long_answers(self):
         self.assertEqual(get_text_provider().timeout, 60)
         self.assertEqual(get_text_provider(timeout=120).timeout, 120)
+
+
+class ErrorLoggingTests(SimpleTestCase):
+    def test_provider_error_text_is_logged_without_the_key(self):
+        body = io.BytesIO(b'{"error": {"message": "Access denied. Please check your network settings."}}')
+        error = urllib.error.HTTPError("https://ai.example/v1/chat/completions", 403, "Forbidden", {}, body)
+        with self.assertLogs("integrations.ai", "WARNING") as logs, self.assertRaises(ProviderAuthError):
+            provider(FakeOpener(error)).generate(REQUEST)
+        output = "\n".join(logs.output)
+        self.assertIn("HTTP 403: {\"error\": {\"message\": \"Access denied.", output)
+        self.assertNotIn(SECRET_KEY, output)

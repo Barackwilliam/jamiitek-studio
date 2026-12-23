@@ -25,6 +25,10 @@ from . import (
 logger = logging.getLogger(__name__)
 
 MAX_RESPONSE_BYTES = 2_000_000
+MAX_ERROR_LOG_CHARS = 300
+# Some providers sit behind Cloudflare, which answers 403 to Python's default
+# "Python-urllib" user agent before the request reaches the API.
+USER_AGENT = "JamiiTek-AI-Marketing-Studio/1.0"
 
 
 class OpenAICompatibleProvider(TextGenerationProvider):
@@ -63,6 +67,7 @@ class OpenAICompatibleProvider(TextGenerationProvider):
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             },
             method="POST",
         )
@@ -81,8 +86,9 @@ class OpenAICompatibleProvider(TextGenerationProvider):
                 break
             except urllib.error.HTTPError as exc:
                 status = exc.code
-                # Never log the request: it carries the API key header.
-                logger.warning("%s returned HTTP %s", self.name, status)
+                # Never log the request: it carries the API key header. The
+                # start of the provider's error text says why it refused.
+                logger.warning("%s returned HTTP %s: %s", self.name, status, _error_text(exc))
                 if status in (401, 403):
                     raise ProviderAuthError(f"HTTP {status}") from exc
                 if status == 413:
@@ -122,3 +128,13 @@ class OpenAICompatibleProvider(TextGenerationProvider):
             model=str(data.get("model") or self.model),
             usage={k: v for k, v in usage.items() if isinstance(v, int)},
         )
+
+
+def _error_text(exc):
+    """The start of an HTTP error body, on one line, for the logs."""
+    try:
+        body = exc.read(MAX_ERROR_LOG_CHARS * 4) if exc.fp else b""
+    except Exception:
+        return ""
+    text = " ".join(body.decode("utf-8", "replace").split())
+    return text[:MAX_ERROR_LOG_CHARS]
