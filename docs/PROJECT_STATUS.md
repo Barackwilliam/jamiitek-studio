@@ -75,7 +75,7 @@ Use the following status definitions consistently:
 | Health check | Implemented — Verified | `/health/`; database check, 503 on failure, no internal details |
 | Continuous integration | Blocked | Workflow exists (SQLite and PostgreSQL jobs); GitHub stops the jobs before any step runs (see section 5.1) |
 | User accounts | Implemented — Verified | Sign up, log in, log out (POST only), using Django authentication |
-| PostgreSQL / Supabase support | Implemented — Verified locally | `DATABASE_URL`; tested on local PostgreSQL 16, not yet on a real Supabase project |
+| PostgreSQL / Supabase support | Implemented — Verified | `DATABASE_URL`; local PostgreSQL 16 and a real Supabase project on Render (section 4.9) |
 | Row level security for Supabase | Implemented — Verified | See section 4.2 |
 | Project and user management | Implemented — Verified | Create, view, edit, delete; each user sees only their own projects |
 | Secure URL validation | Implemented — Verified | `apps/website_analyzer/url_safety.py`; used when saving a project |
@@ -89,7 +89,7 @@ Use the following status definitions consistently:
 | Image library (uploads and website images) | Implemented — Verified locally | See section 4.6 |
 | Posters | Implemented — Verified locally | Template-based, no AI; see section 4.6 |
 | AI image generation | Deferred | DEC-022 |
-| Supabase Storage | Implemented — Unverified | Configured through `STORAGE_S3_*`; not tried with a real bucket |
+| Supabase Storage | Implemented — Verified | Private bucket on a real Supabase project; an uploaded logo was stored and shown (section 4.9) |
 | Speech and audio generation | Partial | User-uploaded music and voice-over supported; AI narration not available (OPEN-014) |
 | Video rendering | Implemented — Verified locally | See section 4.7 |
 | Editing and preview | Not Started | Requirements documented |
@@ -330,6 +330,8 @@ For every important verification, record:
 | Docker image | Render build | Built and started; all migrations applied; Render reported the service live |
 | Online health | Browser on `https://jamiitek-studio.onrender.com/health/` | `{"status": "ok", "checks": {"database": "ok", "worker": "ok"}}` |
 | Online pages | Browser on the sign-up page | Page and stylesheet load over HTTPS |
+
+**Update 2026-12-23 (owner's own Render and Supabase accounts for the studio):** A second free Render service (Frankfurt, same Docker image and branch) was created on the owner's new Render account and connected to a new free Supabase project in eu-central-1 through the session pooler. On deploy, all migrations ran on Supabase PostgreSQL and the log reported "Enabled row level security on 26 table(s)"; `/health/` reported database and worker `ok`. The owner signed up, created a project and uploaded a logo; the library page showed "Image added to your library." with the thumbnail, and the private Supabase Storage bucket `studio-media` gained a `projects/` folder. This is the first check of `DATABASE_URL` against a real Supabase project and of `STORAGE_S3_*` against a real bucket. An upload without the required fields was refused with "This field is required." as expected.
 
 **Not yet verified online:** signing up, creating a project and a website analysis processed by the worker, because the test account would need a password typed by a person; FFmpeg rendering on the 512 MB instance; real-client addresses in `X-Forwarded-For` on Render. The Docker image could not be built in the development sandbox (Debian package mirrors blocked there), only on Render.
 
