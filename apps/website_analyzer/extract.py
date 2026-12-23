@@ -63,6 +63,8 @@ class PageInfo:
     images: list = field(default_factory=list)
     links: list = field(default_factory=list)
     structured_data: list = field(default_factory=list)
+    # Observed technical signals (counts and tag values) used by the audit.
+    technical: dict = field(default_factory=dict)
 
 
 def _clean(text, limit=None):
@@ -128,6 +130,36 @@ def _drop_repeats(lines):
             seen.add(line)
         unique.append(line)
     return unique
+
+
+WHATSAPP_LINK = re.compile(r"^(https?://(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)/|whatsapp:)", re.I)
+
+
+def _technical(soup):
+    """Count observable technical signals in the full HTML (before hidden
+    content is removed): mobile viewport, favicon, scripts, contact links."""
+    viewport = robots = ""
+    for meta in soup.find_all("meta"):
+        name = (meta.get("name") or "").strip().lower()
+        if name == "viewport" and not viewport:
+            viewport = _clean(meta.get("content"), 200)
+        elif name == "robots" and not robots:
+            robots = _clean(meta.get("content"), 200).lower()
+    rels = [
+        [value.lower() for value in (link.get("rel") or [])] for link in soup.find_all("link")
+    ]
+    hrefs = [(anchor.get("href") or "").strip() for anchor in soup.find_all("a", href=True)]
+    return {
+        "viewport": viewport,
+        "robots": robots,
+        "favicon": any("icon" in rel for rel in rels),
+        "stylesheets": sum(1 for rel in rels if "stylesheet" in rel),
+        "scripts": len(soup.find_all("script", src=True)),
+        "forms": len(soup.find_all("form")),
+        "tel_links": sum(1 for href in hrefs if href.lower().startswith("tel:")),
+        "mailto_links": sum(1 for href in hrefs if href.lower().startswith("mailto:")),
+        "whatsapp_links": sum(1 for href in hrefs if WHATSAPP_LINK.match(href)),
+    }
 
 
 def _is_decorative_image(img, absolute):
@@ -211,6 +243,7 @@ def extract_page(html_bytes, page_url, charset=""):
             break
 
     info.structured_data = _json_ld_items(soup)
+    info.technical = _technical(soup)
 
     # Links come first and include hidden ones: a collapsed mobile menu is
     # still the site's navigation, and the crawler needs it.
@@ -229,6 +262,7 @@ def extract_page(html_bytes, page_url, charset=""):
             break
 
     _remove_hidden(soup)
+    info.technical["h1_count"] = len(soup.find_all("h1"))
 
     seen_headings = set()
     for heading in soup.find_all(["h1", "h2", "h3"]):

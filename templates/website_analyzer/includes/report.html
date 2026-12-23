@@ -1,0 +1,167 @@
+{% load i18n %}
+<section id="report" class="report" aria-labelledby="report-title">
+  <div class="report-header">
+    <h2 id="report-title">{% translate "Website report" %}</h2>
+    <button type="button" class="button button-secondary button-small no-print" data-print>{% translate "Print or save as PDF" %}</button>
+  </div>
+
+  {% if audit.overall_score is not None %}
+    <div class="score-overview">
+      <div class="score-total">
+        <p class="score-number">{{ audit.overall_score }}<span>/100</span></p>
+        <p class="muted">{% blocktranslate count counter=audit.checks|length %}Overall score from {{ counter }} check{% plural %}Overall score from {{ counter }} checks{% endblocktranslate %}</p>
+      </div>
+      <ul class="score-categories">
+        {% for category in audit.categories %}{% if category.score is not None %}
+          <li>
+            <span class="score-label">{{ category.label }}</span>
+            <meter min="0" max="100" low="50" high="80" optimum="100" value="{{ category.score }}">{{ category.score }}/100</meter>
+            <span class="score-value">{{ category.score }}</span>
+          </li>
+        {% endif %}{% endfor %}
+      </ul>
+      <p class="muted score-stats">
+        {% blocktranslate with pages=audit.stats.pages_analyzed words=audit.stats.words images=audit.stats.images %}{{ pages }} pages read · {{ words }} words · {{ images }} images{% endblocktranslate %}{% if audit.stats.average_load_ms %} · {% blocktranslate with ms=audit.stats.average_load_ms %}server answer {{ ms }} ms on average{% endblocktranslate %}{% endif %}{% if audit.stats.social_networks %} · {{ audit.stats.social_networks|join:", " }}{% endif %}
+      </p>
+    </div>
+  {% endif %}
+
+  {# The written report #}
+  {% if report_data %}
+    <article class="report-body">
+      <p class="report-headline">{{ report_data.headline }}</p>
+
+      <h3>{{ labels.summary }}</h3>
+      {% for paragraph in report_data.summary_paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+
+      {% with overview=report_data.business_overview %}
+        {% if overview.what_they_do or overview.offerings %}
+          <h3>{{ labels.business }}</h3>
+          {% if overview.what_they_do %}<p>{{ overview.what_they_do }}</p>{% endif %}
+          {% if overview.audience %}<p><strong>{{ labels.audience }}</strong> {{ overview.audience }}</p>{% endif %}
+          {% if overview.offerings %}<ul>{% for offering in overview.offerings %}<li>{{ offering }}</li>{% endfor %}</ul>{% endif %}
+          {% include "website_analyzer/includes/evidence.html" with evidence_label=labels.evidence evidence=overview.evidence %}
+        {% endif %}
+      {% endwith %}
+
+      {% if report_data.strengths %}
+        <h3>{{ labels.strengths }}</h3>
+        <ul class="card-list">
+          {% for item in report_data.strengths %}
+            <li class="card finding finding-good">
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.detail }}</p>
+              {% include "website_analyzer/includes/evidence.html" with evidence_label=labels.evidence evidence=item.evidence %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if report_data.problems %}
+        <h3>{{ labels.problems }}</h3>
+        <ul class="card-list">
+          {% for item in report_data.problems %}
+            <li class="card finding finding-{{ item.severity }}">
+              <h4><span class="badge badge-severity-{{ item.severity }}">{% if item.severity == "high" %}{{ labels.high }}{% elif item.severity == "medium" %}{{ labels.medium }}{% else %}{{ labels.low }}{% endif %}</span> {{ item.title }}</h4>
+              <p>{{ item.detail }}</p>
+              {% if item.business_impact %}<p><strong>{{ labels.impact }}</strong> {{ item.business_impact }}</p>{% endif %}
+              {% include "website_analyzer/includes/evidence.html" with evidence_label=labels.evidence evidence=item.evidence %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if report_data.recommendations %}
+        <h3>{{ labels.recommendations }}</h3>
+        <ol class="card-list recommendations">
+          {% for item in report_data.recommendations %}
+            <li class="card finding">
+              <h4>{{ item.title }}</h4>
+              <p class="muted">
+                {% if item.priority == "now" %}{{ labels.now }}{% elif item.priority == "soon" %}{{ labels.soon }}{% else %}{{ labels.later }}{% endif %}
+                · {% if item.effort == "small" %}{{ labels.small }}{% elif item.effort == "medium" %}{{ labels.medium_effort }}{% else %}{{ labels.large }}{% endif %}
+              </p>
+              {% if item.action %}<p>{{ item.action }}</p>{% endif %}
+              {% if item.expected_benefit %}<p><strong>{{ labels.benefit }}</strong> {{ item.expected_benefit }}</p>{% endif %}
+              {% include "website_analyzer/includes/evidence.html" with evidence_label=labels.evidence evidence=item.evidence %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+
+      {% if report_data.opportunities %}
+        <h3>{{ labels.opportunities }}</h3>
+        <ul class="card-list">
+          {% for item in report_data.opportunities %}
+            <li class="card finding">
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.detail }}</p>
+              {% include "website_analyzer/includes/evidence.html" with evidence_label=labels.evidence evidence=item.evidence %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if report_data.unknowns %}
+        <h3>{{ labels.unknowns }}</h3>
+        <ul>{% for item in report_data.unknowns %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      {% if report.flags %}
+        <div class="warning report-flags">
+          <p><strong>{% translate "Check these points before sharing the report:" %}</strong></p>
+          <ul>{% for flag in report.flags %}<li>{{ flag.location }}: {{ flag.text }}. {{ flag.message }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+
+      <p class="muted report-footer">
+        {% blocktranslate with provider=report.provider model=report.model %}Written by AI ({{ provider }}, {{ model }}) only from the pages and checks on this page; each point lists its evidence. AI can make mistakes, so read it before sending it to anyone.{% endblocktranslate %}
+        {% if report.finished_at %}{{ report.finished_at|date:"j M Y, H:i" }}.{% endif %}
+      </p>
+    </article>
+  {% endif %}
+
+  {# Report status and actions #}
+  <div class="no-print report-actions">
+    {% if report.is_active %}
+      <p class="notice" aria-live="polite">{% if report.status == "queued" %}{% translate "The full report is waiting to be written. This page refreshes automatically." %}{% else %}{% translate "The AI is writing the full report. This usually takes under a minute; this page refreshes automatically." %}{% endif %}</p>
+    {% elif report.status == "failed" %}
+      <p class="warning">{{ report.error_message|default:_("Writing the report failed.") }}{% if report_data %} {% translate "The previous report is shown above." %}{% endif %}</p>
+    {% endif %}
+
+    {% if not report.is_active %}
+      {% if ai_configured and can_write_report %}
+        <form method="post" action="{% url 'website_analyzer:write_report' project.pk analysis.pk %}" class="report-form">
+          {% csrf_token %}
+          <label for="report-language">{% translate "Report language" %}</label>
+          <select id="report-language" name="language">
+            {% for value, label in report_languages %}<option value="{{ value }}"{% if value == suggested_language %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="button">{% if report_data %}{% translate "Write the report again" %}{% else %}{% translate "Write the full report" %}{% endif %}</button>
+        </form>
+        <p class="muted">{% translate "The AI reads the extracted pages and the checks below, and writes a summary, strengths, problems and recommendations." %}{% if ai_data_notice %} {{ ai_data_notice }}{% endif %}</p>
+      {% elif not ai_configured %}
+        <p class="notice">{% translate "The written report with an executive summary and recommendations needs AI to be set up (AI_TEXT_API_KEY and related settings). The checks below are ready now." %}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {% if audit_groups %}
+    <h3>{% translate "Detailed checks" %}</h3>
+    <p class="muted">{% translate "Each check is measured directly from the pages that were read, not guessed." %}</p>
+    {% for group in audit_groups %}
+      <h4>{{ group.label }}{% if group.score is not None %} · {{ group.score }}/100{% endif %}</h4>
+      <ul class="check-list">
+        {% for check in group.checks %}
+          <li id="check-{{ check.ref }}" class="check check-{{ check.status }}">
+            <span class="check-status">{% if check.status == "good" %}{% translate "Good" %}{% elif check.status == "warning" %}{% translate "Improve" %}{% else %}{% translate "Problem" %}{% endif %}</span>
+            <div>
+              <p class="check-title">{{ check.ref }} · {{ check.title }}</p>
+              <p class="muted">{{ check.detail }}{% if check.pages %} {% translate "Pages:" %} {% for ref in check.pages %}<a href="#page-{{ ref }}">{{ ref }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  {% endif %}
+</section>

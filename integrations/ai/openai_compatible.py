@@ -16,6 +16,7 @@ from . import (
     ProviderAuthError,
     ProviderBadResponse,
     ProviderRateLimited,
+    ProviderRequestTooLarge,
     ProviderUnavailable,
     TextGenerationProvider,
     TextGenerationResult,
@@ -84,6 +85,8 @@ class OpenAICompatibleProvider(TextGenerationProvider):
                 logger.warning("%s returned HTTP %s", self.name, status)
                 if status in (401, 403):
                     raise ProviderAuthError(f"HTTP {status}") from exc
+                if status == 413:
+                    raise ProviderRequestTooLarge(f"HTTP {status}") from exc
                 if status == 429:
                     raise ProviderRateLimited(f"HTTP {status}") from exc
                 if status >= 500 and attempt < self.retries:

@@ -100,6 +100,8 @@ class AnalyzedPage(models.Model):
     structured_data = models.JSONField(default=list, blank=True)
     links = models.JSONField(default=list, blank=True)
     links_found = models.PositiveIntegerField(default=0)
+    # Observed technical signals: viewport tag, load time, page size, contact links.
+    technical = models.JSONField(default=dict, blank=True)
     fetched_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -120,3 +122,53 @@ class AnalyzedPage(models.Model):
                 if isinstance(name, str) and name not in types:
                     types.append(name)
         return types
+
+
+class WebsiteReport(models.Model):
+    """The written report for one analysis: an executive summary, strengths,
+    problems and recommendations, written by the AI from the analysis data and
+    the audit checks (never from outside knowledge). Processed by the worker."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting to start"
+        RUNNING = "running", "Writing"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    class Language(models.TextChoices):
+        SWAHILI = "sw", "Kiswahili"
+        ENGLISH = "en", "English"
+
+    ACTIVE_STATUSES = (Status.QUEUED, Status.RUNNING)
+
+    analysis = models.OneToOneField(
+        WebsiteAnalysis, on_delete=models.CASCADE, related_name="report"
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
+    language = models.CharField(max_length=5, choices=Language.choices, default=Language.ENGLISH)
+    # The validated report sections (see report.clean_report).
+    data = models.JSONField(default=dict, blank=True)
+    # The audit the report was written from, so evidence references stay valid.
+    audit = models.JSONField(default=dict, blank=True)
+    # Statements the user should check (numbers not in the data, unknown references).
+    flags = models.JSONField(default=list, blank=True)
+    provider = models.CharField(max_length=60, blank=True)
+    model = models.CharField(max_length=120, blank=True)
+    usage = models.JSONField(default=dict, blank=True)
+    prompt_version = models.CharField(max_length=40, blank=True)
+    error_code = models.CharField(max_length=40, blank=True)
+    # Shown to the user; never contains internal details.
+    error_message = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["status", "created_at"])]
+
+    def __str__(self):
+        return f"Report for analysis #{self.analysis_id} ({self.status})"
+
+    @property
+    def is_active(self):
+        return self.status in self.ACTIVE_STATUSES

@@ -259,6 +259,26 @@ See `docs/ARCHITECTURE.md`, section 17, for the candidate zero-budget tools and 
 - FFmpeg rendering must use short, low-resolution previews during development, with bounded concurrency.
 - Database work does not need local resources, because PostgreSQL runs on Supabase (DEC-018) and tests use SQLite.
 
+### DEC-026: Full Website Report Written by AI From the Analysis and a Rule-Based Audit
+
+**Status:** Accepted
+
+**Date:** 2026-12-24
+
+**Context:** The owner asked for the website analysis to give a full, professional report with a summary, not only the extracted headings and text ("keywords"). The analysis already stores what each page shows; what was missing was an assessment of it.
+
+**Decision:**
+- A rule-based audit (`apps/website_analyzer/audit.py`) checks every finished analysis: search visibility (titles, descriptions, H1, canonical, language, business markup, noindex), mobile and speed (viewport tag, server answer time, HTML size, script count), content (thin pages, failed pages), contact and trust (HTTPS, phone, WhatsApp, email, forms), sharing (social links, link previews, favicon) and images (alt text). Each check is measured from the pages, has a reference (C1, C2, ...) and lists the pages it concerns (P1, P2, ...). Category scores count a passed check 1, a warning 0.5 and a problem 0. The audit needs no AI and is always shown.
+- The crawler now also records, per page, the viewport and robots tags, favicon, script and stylesheet counts, forms, tel/mailto/WhatsApp links, the number of visible H1s, the server answer time measured from the studio's server, the HTML size, redirects and HTTPS (`AnalyzedPage.technical`). Analyses from before this change simply skip the checks that need these values.
+- When AI is set up, the worker writes a report (`WebsiteReport`) automatically after each successful analysis (`AI_REPORT_AUTO`), and the user can write it again in Kiswahili or English (the report's headings follow its language). The AI receives page excerpts (title, description, headings, the first 1,000 characters of text, sent as compact JSON to stay within free-tier token limits) and the audit, both as data, and must cite references for every point. It writes a headline, an executive summary, the business as the website presents it, strengths, problems with their business effect and severity, prioritized recommendations, marketing opportunities and what could not be checked.
+- The answer is untrusted: it is parsed and length-limited, invented references are removed and flagged, and numbers that do not appear in the data are flagged for the user to check. A failed rewrite keeps the previous report.
+- **Data sent to the AI provider:** this extends DEC-021, which sends only confirmed facts for marketing content. The report sends publicly visible text from the analyzed website and the audit results, nothing from the user's account. The report is an assessment for the user to read; it is never used as a source of facts for marketing content, which still uses confirmed facts only (DEC-020). `AI_TEXT_DATA_NOTICE` is shown next to the report button.
+- Without an AI key, the analysis page shows the audit and says the written report needs AI to be set up.
+
+**Alternatives considered:** Writing the summary from templates without AI (reads mechanically and cannot describe the business); sending whole pages to the AI (exceeds free-tier token limits; excerpts plus the audit cover what the report needs); a third-party audit API such as PageSpeed Insights (needs a key and adds a network dependency; a possible later addition for real loading speed).
+
+**Review conditions:** Revisit after the first reports with a real provider on real websites, or if free-tier token limits make the prompt too large.
+
 ### DEC-025: Hosting on Render's Free Plan in One Docker Container
 
 **Status:** Accepted (the owner asked on 2026-12-22 for the studio to be put online on Render before trying a real AI provider)

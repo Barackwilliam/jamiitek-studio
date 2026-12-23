@@ -91,6 +91,7 @@ def _save_page(analysis, position, page):
         structured_data=info.structured_data if info else [],
         links=info.links if info else [],
         links_found=len(info.links) if info else 0,
+        technical=info.technical if info else {},
     )
 
 

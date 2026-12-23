@@ -10,6 +10,13 @@ class WebsiteAnalyzerConfig(AppConfig):
         from apps.core.worker import JobHandler, register
 
         from .jobs import claim_next_analysis, fail_stale_analyses, run_analysis
+        from .report import (
+            claim_next_report,
+            fail_stale_reports,
+            queue_report_after_analysis,
+            run_report,
+        )
+        from .signals import analysis_finished
 
         register(JobHandler(
             name="website analysis",
@@ -18,3 +25,13 @@ class WebsiteAnalyzerConfig(AppConfig):
             fail_stale=fail_stale_analyses,
             describe=lambda analysis: f"{analysis.start_url} (#{analysis.pk})",
         ))
+        register(JobHandler(
+            name="website report",
+            claim=claim_next_report,
+            run=run_report,
+            fail_stale=fail_stale_reports,
+            describe=lambda report: f"report for analysis #{report.analysis_id}",
+        ))
+        analysis_finished.connect(
+            queue_report_after_analysis, dispatch_uid="website_analyzer.queue_report"
+        )

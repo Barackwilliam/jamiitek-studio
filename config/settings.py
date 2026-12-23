@@ -301,6 +301,10 @@ AI_TEXT_TIMEOUT = float(os.environ.get("AI_TEXT_TIMEOUT", "60"))
 AI_TEXT_JSON_MODE = env_bool("AI_TEXT_JSON_MODE", default=True)
 # Shown to users before their business information is sent to the provider.
 AI_TEXT_DATA_NOTICE = os.environ.get("AI_TEXT_DATA_NOTICE", "").strip()
+# The full website report is one long answer, so it gets its own limits.
+AI_REPORT_AUTO = env_bool("AI_REPORT_AUTO", default=True)
+AI_REPORT_MAX_OUTPUT_TOKENS = int(os.environ.get("AI_REPORT_MAX_OUTPUT_TOKENS", "4096"))
+AI_REPORT_TIMEOUT = float(os.environ.get("AI_REPORT_TIMEOUT", "120"))
 
 
 # Logging

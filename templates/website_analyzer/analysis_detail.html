@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% translate "Website analysis" %} · {{ project.name }} · JamiiTek{% endblock %}
 
-{% block extra_head %}{% if analysis.is_active %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block extra_head %}{% if analysis.is_active or report.is_active %}<meta http-equiv="refresh" content="5">{% endif %}
+<script src="{% static 'js/report.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
@@ -29,13 +30,15 @@
   {% endif %}
 </section>
 
+{% if audit %}{% include "website_analyzer/includes/report.html" %}{% endif %}
+
 {% if pages %}
   <h2>{% translate "Pages" %}</h2>
   <p class="muted">{% translate "This is the content as it appears on the website. It has not been checked or interpreted yet." %}</p>
   <ul class="card-list">
     {% for page in pages %}
-      <li class="card page-{{ page.status }}">
-        <p class="page-status">{{ page.get_status_display }}{% if page.http_status %} · HTTP {{ page.http_status }}{% endif %}</p>
+      <li class="card page-{{ page.status }}"{% if page.ref %} id="page-{{ page.ref }}"{% endif %}>
+        <p class="page-status">{% if page.ref %}{{ page.ref }} · {% endif %}{{ page.get_status_display }}{% if page.http_status %} · HTTP {{ page.http_status }}{% endif %}</p>
         <h3 class="break">{{ page.title|default:page.url }}</h3>
         <p class="muted break">{{ page.url }}</p>
         {% if page.status == "success" %}

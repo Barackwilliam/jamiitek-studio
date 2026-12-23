@@ -1,0 +1,1 @@
+{% load i18n %}{% if evidence %}<p class="evidence muted">{{ evidence_label|default:_("Evidence:") }} {% for item in evidence %}<a href="#{{ item.anchor }}" title="{{ item.label }}">{{ item.ref }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}

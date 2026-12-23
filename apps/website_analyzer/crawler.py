@@ -283,6 +283,7 @@ def crawl(
 
         try:
             response = fetch(url)
+            load_ms = max(0, round((clock() - last_request_at) * 1000))
         except (FetchError, UnsafeURLError) as exc:
             record(CrawledPage(
                 url=url, status="failed", depth=depth,
@@ -305,6 +306,12 @@ def crawl(
         seen.add(page_key(response.url))
 
         info = extract_page(response.body, response.url, response.charset)
+        info.technical.update({
+            "load_ms": load_ms,
+            "html_bytes": len(response.body),
+            "redirects": len(getattr(response, "redirects", ()) or ()),
+            "https": urlsplit(response.url).scheme == "https",
+        })
         record(CrawledPage(
             url=response.url, status="success", http_status=response.status,
             info=info, depth=depth,

@@ -9,6 +9,7 @@ from integrations.ai import (
     ProviderBadResponse,
     ProviderNotConfigured,
     ProviderRateLimited,
+    ProviderRequestTooLarge,
     ProviderUnavailable,
     TextGenerationRequest,
 )
@@ -87,7 +88,8 @@ class OpenAICompatibleProviderTests(SimpleTestCase):
 
     def test_error_statuses_map_to_errors(self):
         for status, error in [(401, ProviderAuthError), (403, ProviderAuthError),
-                              (429, ProviderRateLimited), (400, ProviderBadResponse)]:
+                              (429, ProviderRateLimited), (413, ProviderRequestTooLarge),
+                              (400, ProviderBadResponse)]:
             with self.subTest(status=status), self.assertLogs("integrations.ai", "WARNING"):
                 opener = FakeOpener(http_error(status), completion())
                 with self.assertRaises(error):
@@ -140,3 +142,11 @@ class RegistryTests(SimpleTestCase):
     def test_configured(self):
         result = get_text_provider()
         self.assertEqual((result.name, result.model), ("Example AI", "m"))
+
+
+class RegistryTimeoutTests(SimpleTestCase):
+    @override_settings(AI_TEXT_BASE_URL="https://ai.example/v1", AI_TEXT_API_KEY=SECRET_KEY,
+                       AI_TEXT_MODEL="m", AI_TEXT_TIMEOUT=60)
+    def test_timeout_can_be_raised_for_long_answers(self):
+        self.assertEqual(get_text_provider().timeout, 60)
+        self.assertEqual(get_text_provider(timeout=120).timeout, 120)
