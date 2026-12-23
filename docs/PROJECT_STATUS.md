@@ -3,7 +3,7 @@
 **Project:** JamiiTek AI Marketing Studio  
 **Document:** Project Status and Progress Tracking  
 **Version:** 1.1  
-**Last Updated:** 2026-12-22  
+**Last Updated:** 2026-12-24  
 **Overall Status:** Planning and Documentation  
 **Budget constraint:** Zero budget (see `docs/DECISIONS.md`, DEC-016)
 
@@ -336,6 +336,26 @@ For every important verification, record:
 **Not yet verified online:** signing up, creating a project and a website analysis processed by the worker, because the test account would need a password typed by a person; FFmpeg rendering on the 512 MB instance; real-client addresses in `X-Forwarded-For` on Render. The Docker image could not be built in the development sandbox (Debian package mirrors blocked there), only on Render.
 
 **Known limitations:** Without `DATABASE_URL` and `STORAGE_S3_*`, the database and files are lost whenever the free service restarts, redeploys or sleeps (after 15 minutes without visitors).
+
+### 4.10 Verification record: First real-website analysis and extraction quality fixes
+
+**Date:** 2026-12-24  
+**Environment:** Render free service on the owner's account (main branch, Supabase database); local checks on Linux with Python 3.13 (SQLite)
+
+The owner ran the first analysis of a real website online: `https://www.jamiitek.com/`, 8 of 8 pages analyzed, stopped at the page limit. Reading the stored result showed four quality problems, now fixed:
+
+| Problem seen on the real site | Fix | Check |
+|---|---|---|
+| Sample content hidden from visitors was read as the business's own (demo shops "Duka la Juma", "Serengeti Trails" and "Mama Ntilie Kitchen" inside `aria-hidden` mockups, a fake code snippet) | Elements with `aria-hidden="true"`, `hidden`, `inert` or an inline `display:none` / `visibility:hidden` are dropped before headings, images and text are read. Links are read first, so a collapsed menu still guides the crawler | Unit tests |
+| Cloned carousels and marquees repeated text (partner logos, project cards, one testimonial twice) | A block of lines that repeats the block before it is kept once, and so is any line of 40+ characters seen earlier; repeated headings are listed once | Unit tests |
+| Page limit spent on near-duplicates (`/contact/?subject=...`, a Kiswahili copy of an English page) while JamiiBot, portfolio, builder and templates pages were skipped | Query strings that do not change the page are ignored (page ids such as `page_id` are kept); paths under a language prefix other than the start page's wait; each extra page from the same first path segment loses priority; links in `<nav>`/`<header>` gain priority; "projects", "work", "kazi" and "templates" count as useful | Unit tests with a fake fetcher |
+| Decorative SVG drawings and small icons listed as images | SVGs are kept only when the file name or alt text says "logo"; images 32 px or smaller are skipped | Unit tests |
+
+| Check | Command or method | Result |
+|---|---|---|
+| Automated tests | `python manage.py test` (SQLite) | Passed: 317 tests, 3 skipped |
+
+**Not yet verified:** the same jamiitek.com analysis run again after deployment, to compare pages chosen and text kept.
 
 ## 5. Current Blockers and Open Questions
 
