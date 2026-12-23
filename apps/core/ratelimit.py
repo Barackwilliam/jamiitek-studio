@@ -21,8 +21,19 @@ def _digest(action, key):
 
 
 def client_ip(request):
-    # Behind a reverse proxy, REMOTE_ADDR is the proxy; configure the proxy
-    # to pass the client address before relying on per-IP limits there.
+    """The visitor's address, as far as it can be trusted.
+
+    Behind a reverse proxy, REMOTE_ADDR is the proxy itself. When
+    TRUSTED_PROXY_COUNT is N, the address is the Nth entry from the right of
+    X-Forwarded-For, because only the entries the trusted proxies appended
+    are reliable; anything further left can be written by the visitor.
+    """
+    proxies = getattr(settings, "TRUSTED_PROXY_COUNT", 0)
+    if proxies > 0:
+        forwarded = [part.strip() for part in
+                     request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if part.strip()]
+        if len(forwarded) >= proxies:
+            return forwarded[-proxies]
     return request.META.get("REMOTE_ADDR", "") or "unknown"
 
 

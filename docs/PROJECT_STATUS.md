@@ -3,7 +3,7 @@
 **Project:** JamiiTek AI Marketing Studio  
 **Document:** Project Status and Progress Tracking  
 **Version:** 1.1  
-**Last Updated:** 2026-10-27  
+**Last Updated:** 2026-12-22  
 **Overall Status:** Planning and Documentation  
 **Budget constraint:** Zero budget (see `docs/DECISIONS.md`, DEC-016)
 
@@ -43,7 +43,7 @@ As of 2026-10-27, all planned documentation files exist and have been reviewed t
 | `docs/TASKS.md` | Written; reviewed for consistency |
 | `docs/TESTING.md` | Written; reviewed for consistency |
 
-**Important:** The code is on GitHub at `Barackwilliam/jamiitek-studio` (private). GitHub Actions jobs fail before any step runs, which points to an account-level setting or billing restriction rather than the code; the owner needs to read the job annotation (see section 5.1). No deployment exists, and no Supabase project has been connected yet.
+**Important:** The code is on GitHub at `Barackwilliam/jamiitek-studio` (private). GitHub Actions jobs fail before any step runs, which points to an account-level setting or billing restriction rather than the code; the owner needs to read the job annotation (see section 5.1). A first deployment runs on Render's free plan at `https://jamiitek-studio.onrender.com` from the branch `claude/render-free-deploy` (section 4.9); it still uses a temporary SQLite database inside the container, so its data is lost on every restart, and no Supabase project has been connected yet.
 
 ### 2.1 Key decisions recorded so far
 
@@ -75,7 +75,7 @@ Use the following status definitions consistently:
 | Health check | Implemented — Verified | `/health/`; database check, 503 on failure, no internal details |
 | Continuous integration | Blocked | Workflow exists (SQLite and PostgreSQL jobs); GitHub stops the jobs before any step runs (see section 5.1) |
 | User accounts | Implemented — Verified | Sign up, log in, log out (POST only), using Django authentication |
-| PostgreSQL / Supabase support | Implemented — Verified locally | `DATABASE_URL`; tested on local PostgreSQL 16, not yet on a real Supabase project |
+| PostgreSQL / Supabase support | Implemented — Verified | `DATABASE_URL`; local PostgreSQL 16 and a real Supabase project on Render (section 4.9) |
 | Row level security for Supabase | Implemented — Verified | See section 4.2 |
 | Project and user management | Implemented — Verified | Create, view, edit, delete; each user sees only their own projects |
 | Secure URL validation | Implemented — Verified | `apps/website_analyzer/url_safety.py`; used when saving a project |
@@ -89,18 +89,18 @@ Use the following status definitions consistently:
 | Image library (uploads and website images) | Implemented — Verified locally | See section 4.6 |
 | Posters | Implemented — Verified locally | Template-based, no AI; see section 4.6 |
 | AI image generation | Deferred | DEC-022 |
-| Supabase Storage | Implemented — Unverified | Configured through `STORAGE_S3_*`; not tried with a real bucket |
+| Supabase Storage | Implemented — Verified | Private bucket on a real Supabase project; an uploaded logo was stored and shown (section 4.9) |
 | Speech and audio generation | Partial | User-uploaded music and voice-over supported; AI narration not available (OPEN-014) |
 | Video rendering | Implemented — Verified locally | See section 4.7 |
 | Editing and preview | Not Started | Requirements documented |
 | MP4 export | Implemented — Verified locally | Download from the video page |
 | Project history and persistence | Not Started | Data architecture proposed |
-| Automated tests | In Progress | 304 tests passing on SQLite and PostgreSQL 16 |
+| Automated tests | In Progress | 309 tests passing on SQLite (304 also on PostgreSQL 16 before DEC-025) |
 | Login and sign-up rate limiting | Implemented — Verified | See section 4.8 |
 | Content-Security-Policy | Implemented — Verified | See section 4.8 |
 | Worker health monitoring | Implemented — Verified | `/health/` and admin |
 | Script version history | Implemented — Verified | Restore requires new approval |
-| Production deployment | Not Started | Hosting and infrastructure unconfirmed |
+| Production deployment | In Progress | Render free plan, Docker, worker in the web container (DEC-025); home, sign-up page, static files, database and worker checked online; data not yet persistent (needs Supabase); see section 4.9 |
 
 Update these statuses as soon as code is written and verified.
 
@@ -312,8 +312,30 @@ For every important verification, record:
 - The worker closed database connections inside transactions (seen only on PostgreSQL in tests); it now skips that inside a transaction.
 
 **Known limitations:**
-- Rate limits use the connecting address; behind a proxy this must be configured (README).
+- Rate limits use the connecting address; behind a proxy this must be configured (README; `DJANGO_TRUSTED_PROXY_COUNT` since DEC-025).
 - Exports never expire automatically.
+
+### 4.9 Verification record: First deployment on Render (DEC-025)
+
+**Date:** 2026-12-22  
+**Environment:** Render free web service `jamiitek-studio` (Docker, Frankfurt), branch `claude/render-free-deploy`; local checks on Linux with Python 3.13 and FFmpeg
+
+| Check | Command or method | Result |
+|---|---|---|
+| Automated tests | `python manage.py test` (SQLite) | Passed: 309 tests, 3 skipped |
+| Migrations | `makemigrations --check --dry-run` | No changes |
+| New settings | Unit tests in a separate process | Render's hostname is added to allowed hosts and trusted origins; WhiteNoise storage used with debug off; `/health/` exempt from the HTTPS redirect |
+| Client address | Unit tests | With one trusted proxy the rightmost `X-Forwarded-For` entry is used; a visitor-written entry further left is ignored; without the header the direct address is used |
+| Start script | `deploy/start.sh` locally with debug off | Migrations ran, worker started, Gunicorn served `/` (200), `/health/` reported database and worker `ok`, CSS served by WhiteNoise (8,268 bytes) |
+| Docker image | Render build | Built and started; all migrations applied; Render reported the service live |
+| Online health | Browser on `https://jamiitek-studio.onrender.com/health/` | `{"status": "ok", "checks": {"database": "ok", "worker": "ok"}}` |
+| Online pages | Browser on the sign-up page | Page and stylesheet load over HTTPS |
+
+**Update 2026-12-23 (owner's own Render and Supabase accounts for the studio):** A second free Render service (Frankfurt, same Docker image and branch) was created on the owner's new Render account and connected to a new free Supabase project in eu-central-1 through the session pooler. On deploy, all migrations ran on Supabase PostgreSQL and the log reported "Enabled row level security on 26 table(s)"; `/health/` reported database and worker `ok`. The owner signed up, created a project and uploaded a logo; the library page showed "Image added to your library." with the thumbnail, and the private Supabase Storage bucket `studio-media` gained a `projects/` folder. This is the first check of `DATABASE_URL` against a real Supabase project and of `STORAGE_S3_*` against a real bucket. An upload without the required fields was refused with "This field is required." as expected.
+
+**Not yet verified online:** signing up, creating a project and a website analysis processed by the worker, because the test account would need a password typed by a person; FFmpeg rendering on the 512 MB instance; real-client addresses in `X-Forwarded-For` on Render. The Docker image could not be built in the development sandbox (Debian package mirrors blocked there), only on Render.
+
+**Known limitations:** Without `DATABASE_URL` and `STORAGE_S3_*`, the database and files are lost whenever the free service restarts, redeploys or sleeps (after 15 minutes without visitors).
 
 ## 5. Current Blockers and Open Questions
 

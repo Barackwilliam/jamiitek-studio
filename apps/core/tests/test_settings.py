@@ -39,6 +39,7 @@ def run_manage(args, env_overrides):
             "DJANGO_DEBUG": "",
             "DJANGO_SECRET_KEY": "",
             "DJANGO_ALLOWED_HOSTS": "",
+            "RENDER_EXTERNAL_HOSTNAME": "",
         }
     )
     env.update(env_overrides)
@@ -112,3 +113,35 @@ class ProductionSettingsTests(SimpleTestCase):
         )
 
         self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
+
+
+class RenderHostingSettingsTests(SimpleTestCase):
+    SHOW = (
+        "from django.conf import settings; "
+        "print(settings.ALLOWED_HOSTS); print(settings.CSRF_TRUSTED_ORIGINS); "
+        "print(settings.STORAGES['staticfiles']['BACKEND']); "
+        "print(settings.SECURE_REDIRECT_EXEMPT)"
+    )
+
+    def test_render_hostname_is_allowed_and_trusted(self):
+        result = run_manage(
+            ["shell", "-c", self.SHOW],
+            {**PRODUCTION_ENV, "RENDER_EXTERNAL_HOSTNAME": "studio.onrender.com",
+             "DJANGO_TRUST_PROXY_SSL_HEADER": "True"},
+        )
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        hosts, origins, static_backend, exempt = result.stdout.strip().splitlines()[-4:]
+        self.assertIn("'studio.example.com'", hosts)
+        self.assertIn("'studio.onrender.com'", hosts)
+        self.assertIn("'https://studio.onrender.com'", origins)
+        self.assertIn("whitenoise", static_backend)
+        self.assertIn("health", exempt)
+
+    def test_without_render_hostname_only_configured_hosts_are_allowed(self):
+        result = run_manage(["shell", "-c", self.SHOW], PRODUCTION_ENV)
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        hosts, origins = result.stdout.strip().splitlines()[-4:-2]
+        self.assertEqual(hosts, "['studio.example.com']")
+        self.assertEqual(origins, "[]")

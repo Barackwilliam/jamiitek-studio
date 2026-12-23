@@ -10,7 +10,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -298,3 +298,29 @@ class CleanupTests(TempMediaMixin, TestCase):
         self.assertTrue(Path(self.media_root, self.asset.thumbnail.name).exists())
         self.assertFalse(self.temp_old.exists())
         self.assertTrue(self.unrelated.exists())                    # not ours
+
+
+class ClientAddressTests(SimpleTestCase):
+    def _request(self, remote="10.0.0.1", forwarded=None):
+        from django.test import RequestFactory
+        extra = {"REMOTE_ADDR": remote}
+        if forwarded is not None:
+            extra["HTTP_X_FORWARDED_FOR"] = forwarded
+        return RequestFactory().get("/", **extra)
+
+    def test_without_trusted_proxies_the_direct_address_is_used(self):
+        from apps.core.ratelimit import client_ip
+        with self.settings(TRUSTED_PROXY_COUNT=0):
+            self.assertEqual(client_ip(self._request(forwarded="1.2.3.4")), "10.0.0.1")
+
+    def test_with_one_proxy_the_rightmost_forwarded_address_is_used(self):
+        from apps.core.ratelimit import client_ip
+        with self.settings(TRUSTED_PROXY_COUNT=1):
+            # The visitor wrote "6.6.6.6"; the proxy appended the real address.
+            request = self._request(forwarded="6.6.6.6, 203.0.113.7")
+            self.assertEqual(client_ip(request), "203.0.113.7")
+
+    def test_missing_forwarded_header_falls_back_to_the_direct_address(self):
+        from apps.core.ratelimit import client_ip
+        with self.settings(TRUSTED_PROXY_COUNT=2):
+            self.assertEqual(client_ip(self._request(forwarded="203.0.113.7")), "10.0.0.1")
