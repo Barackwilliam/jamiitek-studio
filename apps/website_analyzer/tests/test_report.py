@@ -12,6 +12,7 @@ from apps.website_analyzer.extract import extract_page
 from apps.website_analyzer.fetch import FetchResult
 from apps.website_analyzer.models import AnalyzedPage, WebsiteAnalysis, WebsiteReport
 from apps.website_analyzer.report import (
+    parse_report_json,
     PROMPT_VERSION,
     ReportAlreadyRunning,
     build_source,
@@ -218,7 +219,7 @@ class PromptAndValidationTests(ReportTestCase):
         prompt = report_prompt(source, "sw")
 
         self.assertEqual(source["PAGES"][0]["ref"], "P1")
-        self.assertLessEqual(len(source["PAGES"][0]["text_excerpt"]), 1004)
+        self.assertLessEqual(len(source["PAGES"][0]["text_excerpt"]), 804)
         self.assertIn('"ref":"C1"', prompt)
         self.assertIn("Kiswahili", prompt)
         # Website text stays inside the data block, never in the instructions.
@@ -478,3 +479,58 @@ class ReportViewTests(ReportTestCase):
         analysis = self.make_analysis()
         url = reverse("website_analyzer:write_report", args=[self.project.pk, analysis.pk])
         self.assertEqual(self.client.get(url).status_code, 405)
+
+
+class FreeTierTests(ReportTestCase):
+    """Behaviour seen with Groq's free tier: a tokens-per-minute limit that one
+    report nearly uses up, and answers wrapped in an extra layer of JSON."""
+
+    def test_wrapped_answers_are_unwrapped(self):
+        obj = {"headline": "x"}
+        self.assertEqual(parse_report_json(json.dumps(json.dumps(obj))), obj)
+        self.assertEqual(parse_report_json(json.dumps([obj])), obj)
+        with self.assertRaises(InvalidOutput):
+            parse_report_json("[1, 2]")
+        with self.assertRaises(InvalidOutput):
+            parse_report_json("not json")
+
+    def test_double_encoded_answer_completes(self):
+        report = WebsiteReport.objects.create(analysis=self.make_analysis(), status="running")
+        run_report(report, provider=FakeProvider([json.dumps(json.dumps(self.valid_answer()))]))
+        self.assertEqual(report.status, "completed")
+
+    def test_waits_once_when_the_provider_says_how_long(self):
+        report = WebsiteReport.objects.create(analysis=self.make_analysis(), status="running")
+        waits = []
+        provider = FakeProvider([ProviderRateLimited("429", retry_after=44.3), self.valid_answer()])
+        run_report(report, provider=provider, sleep=waits.append)
+
+        self.assertEqual(report.status, "completed")
+        self.assertEqual(waits, [45.3])
+
+    def test_retry_after_an_unusable_answer_waits_out_the_limit(self):
+        report = WebsiteReport.objects.create(analysis=self.make_analysis(), status="running")
+        waits = []
+        provider = FakeProvider(["[1]", ProviderRateLimited("429", retry_after=30), self.valid_answer()])
+        run_report(report, provider=provider, sleep=waits.append)
+
+        self.assertEqual(report.status, "completed")
+        self.assertEqual(waits, [31])
+        self.assertEqual(len(provider.requests), 3)
+
+    def test_long_or_unknown_waits_fail_with_the_quota_message(self):
+        for retry_after in (None, 600):
+            with self.subTest(retry_after=retry_after):
+                report = WebsiteReport.objects.create(analysis=self.make_analysis(), status="running")
+                waits = []
+                run_report(report, provider=FakeProvider([ProviderRateLimited("429", retry_after=retry_after)]),
+                           sleep=waits.append)
+                self.assertEqual((report.status, report.error_code), ("failed", "rate_limited"))
+                self.assertEqual(waits, [])
+
+    @override_settings(AI_TEXT_REASONING_EFFORT="low")
+    def test_reasoning_effort_is_passed_on(self):
+        report = WebsiteReport.objects.create(analysis=self.make_analysis(), status="running")
+        provider = FakeProvider([self.valid_answer()])
+        run_report(report, provider=provider)
+        self.assertEqual(provider.requests[0].reasoning_effort, "low")

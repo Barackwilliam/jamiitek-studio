@@ -163,3 +163,25 @@ class ErrorLoggingTests(SimpleTestCase):
         output = "\n".join(logs.output)
         self.assertIn("HTTP 403: {\"error\": {\"message\": \"Access denied.", output)
         self.assertNotIn(SECRET_KEY, output)
+
+
+class RateLimitAndReasoningTests(SimpleTestCase):
+    def test_retry_after_header_is_kept(self):
+        error = urllib.error.HTTPError("https://ai.example/v1/chat/completions", 429, "Too Many",
+                                       {"Retry-After": "44"}, io.BytesIO(b"{}"))
+        with self.assertLogs("integrations.ai", "WARNING"), self.assertRaises(ProviderRateLimited) as ctx:
+            provider(FakeOpener(error)).generate(REQUEST)
+        self.assertEqual(ctx.exception.retry_after, 44.0)
+
+    def test_missing_retry_after(self):
+        with self.assertLogs("integrations.ai", "WARNING"), self.assertRaises(ProviderRateLimited) as ctx:
+            provider(FakeOpener(http_error(429))).generate(REQUEST)
+        self.assertIsNone(ctx.exception.retry_after)
+
+    def test_reasoning_effort_only_sent_when_set(self):
+        opener = FakeOpener(completion(), completion())
+        provider(opener).generate(REQUEST)
+        provider(opener).generate(TextGenerationRequest(system_prompt="s", user_prompt="u",
+                                                        reasoning_effort="low"))
+        self.assertNotIn("reasoning_effort", json.loads(opener.requests[0][0].data))
+        self.assertEqual(json.loads(opener.requests[1][0].data)["reasoning_effort"], "low")

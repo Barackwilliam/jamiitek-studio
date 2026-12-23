@@ -12,6 +12,7 @@ shows the audit; the report simply waits until AI is set up.
 import json
 import logging
 import re
+import time
 from datetime import timedelta
 
 from django.conf import settings
@@ -19,7 +20,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.marketing_content.validation import InvalidOutput, parse_json_object
-from integrations.ai import ProviderError, TextGenerationRequest
+from integrations.ai import ProviderError, ProviderRateLimited, TextGenerationRequest
 from integrations.ai.registry import get_text_provider, text_provider_is_configured
 
 from .audit import build_audit
@@ -31,8 +32,8 @@ PROMPT_VERSION = "2026-12-24.1"
 STALE_AFTER = timedelta(minutes=10)
 INVALID_OUTPUT_ATTEMPTS = 2
 
-PAGE_TEXT_CHARS = 1000
-PAGE_HEADINGS = 12
+PAGE_TEXT_CHARS = 800
+PAGE_HEADINGS = 10
 LANGUAGE_NAMES = {"sw": "Kiswahili (Tanzanian usage)", "en": "English"}
 
 SEVERITIES = ("high", "medium", "low")
@@ -143,6 +144,25 @@ Reply with JSON in exactly this shape:
 
 
 # Validation ---------------------------------------------------------------
+
+def parse_report_json(text):
+    """Parse the answer into a dict. Some models wrap the object in a JSON
+    string or a one-item list; anything else is unusable."""
+    try:
+        data = parse_json_object(text)
+    except InvalidOutput:
+        stripped = (text or "").strip()
+        try:
+            data = json.loads(stripped)
+        except ValueError:
+            raise InvalidOutput("not valid JSON")
+        if isinstance(data, str):
+            return parse_json_object(data)
+        if isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
+            return data[0]
+        raise InvalidOutput("not a JSON object")
+    return data
+
 
 def _text(value, limit_key, required=True):
     if not isinstance(value, str) or not value.strip():
@@ -349,7 +369,38 @@ def fail_stale_reports():
     )
 
 
-def run_report(report, provider=None):
+def _call(provider, request, sleep):
+    """Call the provider. On a free-tier rate limit, wait once (when the
+    provider says how long, within AI_REPORT_MAX_RATE_WAIT) and try again."""
+    try:
+        return provider.generate(request)
+    except ProviderRateLimited as exc:
+        wait = exc.retry_after
+        if wait is None or wait > settings.AI_REPORT_MAX_RATE_WAIT:
+            raise
+        logger.info("Rate limited by %s; waiting %.0f s before trying again", provider.name, wait)
+        sleep(wait + 1)
+        return provider.generate(request)
+
+
+def _generate_report(provider, request, known_refs, sleep):
+    """Return (data, unknown refs, result), retrying once on an unusable answer."""
+    last_error = None
+    for _attempt in range(INVALID_OUTPUT_ATTEMPTS):
+        # A free tier's tokens-per-minute limit is often used up by the first
+        # answer, so a retry after an unusable answer usually has to wait.
+        result = _call(provider, request, sleep)
+        try:
+            data, unknown = clean_report(parse_report_json(result.text), known_refs)
+            return data, unknown, result
+        except InvalidOutput as exc:
+            logger.warning("Unusable report output (%s) from %s: %s", exc, provider.name,
+                           " ".join((result.text or "").split())[:300])
+            last_error = exc
+    raise last_error
+
+
+def run_report(report, provider=None, sleep=time.sleep):
     """Write one claimed report. Never raises for expected failures; a failure
     keeps the previous report's text so the user does not lose it."""
     analysis = report.analysis
@@ -365,18 +416,9 @@ def run_report(report, provider=None):
             user_prompt=report_prompt(source, report.language),
             temperature=0.4,
             max_output_tokens=settings.AI_REPORT_MAX_OUTPUT_TOKENS,
+            reasoning_effort=settings.AI_TEXT_REASONING_EFFORT,
         )
-        last_error = None
-        for _attempt in range(INVALID_OUTPUT_ATTEMPTS):
-            result = provider.generate(request)
-            try:
-                data, unknown = clean_report(parse_json_object(result.text), known_refs)
-                break
-            except InvalidOutput as exc:
-                logger.warning("Unusable report output (%s) from %s", exc, provider.name)
-                last_error = exc
-        else:
-            raise last_error
+        data, unknown, result = _generate_report(provider, request, known_refs, sleep)
         report.data = data
         report.audit = audit
         report.flags = find_unsupported_numbers(data, source) + unknown_reference_flags(unknown)
