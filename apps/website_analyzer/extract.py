@@ -25,6 +25,20 @@ NON_CONTENT_TAGS = [
     "form", "button", "select", "input", "textarea",
 ]
 BOILERPLATE_TAGS = ["nav", "header", "footer", "aside"]
+NAV_TAGS = ("nav", "header")
+
+# Inline styles that hide an element from visitors.
+HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.IGNORECASE)
+
+# Lines at least this long that appear again later are repeats (a testimonial
+# carousel, a cloned marquee); shorter lines like "Live site" may legitimately
+# repeat and are only removed as part of a repeated block.
+MIN_REPEATED_LINE_CHARS = 40
+MAX_REPEATED_BLOCK_LINES = 200
+
+# Decorative images (icons, background shapes) that say nothing about the
+# business. SVGs are kept only when they look like a logo.
+MAX_ICON_SIZE = 32
 
 NON_PAGE_EXTENSIONS = re.compile(
     r"\.(pdf|jpe?g|png|gif|webp|svg|ico|bmp|tiff?|mp4|mov|avi|webm|mp3|wav|ogg|"
@@ -76,6 +90,58 @@ def is_probably_page(url):
     return not NON_PAGE_EXTENSIONS.search(urlsplit(url).path)
 
 
+def _is_hidden(tag):
+    attrs = tag.attrs or {}
+    if str(attrs.get("aria-hidden", "")).strip().lower() == "true":
+        return True
+    if "hidden" in attrs or "inert" in attrs:
+        return True
+    return bool(HIDDEN_STYLE.search(str(attrs.get("style", ""))))
+
+
+def _remove_hidden(soup):
+    """Drop content visitors cannot see: decorative mockups, cloned marquee
+    items, collapsed panels. Websites often fill these with sample text (a demo
+    shop, a fake chat) that is not about the business itself."""
+    for tag in soup.find_all(_is_hidden):
+        if not tag.decomposed:
+            tag.decompose()
+
+
+def _drop_repeats(lines):
+    """Remove blocks of lines that repeat the block just before them, then any
+    long line already seen earlier on the page."""
+    result = []
+    for line in lines:
+        result.append(line)
+        limit = min(MAX_REPEATED_BLOCK_LINES, len(result) // 2)
+        for size in range(limit, 1, -1):
+            if result[-size:] == result[-2 * size:-size]:
+                del result[-size:]
+                break
+    seen = set()
+    unique = []
+    for line in result:
+        if len(line) >= MIN_REPEATED_LINE_CHARS:
+            if line in seen:
+                continue
+            seen.add(line)
+        unique.append(line)
+    return unique
+
+
+def _is_decorative_image(img, absolute):
+    alt = (img.get("alt") or "").lower()
+    path = urlsplit(absolute).path.lower()
+    if path.endswith(".svg") and "logo" not in path and "logo" not in alt:
+        return True
+    for attr in ("width", "height"):
+        value = str(img.get(attr) or "").strip().removesuffix("px")
+        if value.isdigit() and int(value) <= MAX_ICON_SIZE:
+            return True
+    return False
+
+
 def _main_text(soup):
     for tag in soup(NON_CONTENT_TAGS):
         tag.decompose()
@@ -86,7 +152,8 @@ def _main_text(soup):
             tag.decompose()
     text = container.get_text("\n", strip=True)
     lines = [_clean(line) for line in text.split("\n")]
-    return BLANK_LINES.sub("\n\n", "\n".join(line for line in lines if line))
+    lines = _drop_repeats([line for line in lines if line])
+    return BLANK_LINES.sub("\n\n", "\n".join(lines))
 
 
 def _json_ld_items(soup):
@@ -145,9 +212,30 @@ def extract_page(html_bytes, page_url, charset=""):
 
     info.structured_data = _json_ld_items(soup)
 
+    # Links come first and include hidden ones: a collapsed mobile menu is
+    # still the site's navigation, and the crawler needs it.
+    seen_links = set()
+    for anchor in soup.find_all("a", href=True):
+        rel = [value.lower() for value in (anchor.get("rel") or [])]
+        absolute = normalize_link(page_url, anchor["href"])
+        if not absolute or absolute in seen_links or "nofollow" in rel:
+            continue
+        seen_links.add(absolute)
+        link = {"url": absolute, "text": _clean(anchor.get_text(" ", strip=True), 200)}
+        if anchor.find_parent(NAV_TAGS) is not None:
+            link["nav"] = True
+        info.links.append(link)
+        if len(info.links) >= MAX_LINKS:
+            break
+
+    _remove_hidden(soup)
+
+    seen_headings = set()
     for heading in soup.find_all(["h1", "h2", "h3"]):
         text = _clean(heading.get_text(" ", strip=True), 300)
-        if text:
+        key = (heading.name, text)
+        if text and key not in seen_headings:
+            seen_headings.add(key)
             info.headings.append({"level": int(heading.name[1]), "text": text})
         if len(info.headings) >= MAX_HEADINGS:
             break
@@ -156,21 +244,10 @@ def extract_page(html_bytes, page_url, charset=""):
     for img in soup.find_all("img"):
         src = img.get("src") or img.get("data-src") or ""
         absolute = normalize_link(page_url, src)
-        if absolute and absolute not in seen_images:
+        if absolute and absolute not in seen_images and not _is_decorative_image(img, absolute):
             seen_images.add(absolute)
             info.images.append({"url": absolute, "alt": _clean(img.get("alt"), 300)})
         if len(info.images) >= MAX_IMAGES:
-            break
-
-    seen_links = set()
-    for anchor in soup.find_all("a", href=True):
-        rel = [value.lower() for value in (anchor.get("rel") or [])]
-        absolute = normalize_link(page_url, anchor["href"])
-        if not absolute or absolute in seen_links or "nofollow" in rel:
-            continue
-        seen_links.add(absolute)
-        info.links.append({"url": absolute, "text": _clean(anchor.get_text(" ", strip=True), 200)})
-        if len(info.links) >= MAX_LINKS:
             break
 
     text = _main_text(soup)

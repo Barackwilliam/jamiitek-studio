@@ -113,3 +113,72 @@ class NormalizeLinkTests(SimpleTestCase):
         for href, expected in cases.items():
             with self.subTest(href=href):
                 self.assertEqual(normalize_link(BASE, href), expected)
+
+
+class HiddenAndRepeatedContentTests(SimpleTestCase):
+    """Real sites hide sample content (a demo shop inside a laptop mockup) and
+    clone carousels. Neither is information about the business."""
+
+    def extract(self, body):
+        html = f"<html><head><title>T</title></head><body><main>{body}</main></body></html>"
+        return extract_page(html.encode(), BASE, "utf-8")
+
+    def test_hidden_mockups_are_not_page_content(self):
+        info = self.extract(
+            "<h1>We build websites</h1>"
+            '<div aria-hidden="true"><h3>Duka la Juma</h3><p>Shati Tsh 25,000</p>'
+            '<img src="/demo-shop.png" alt="demo"></div>'
+            "<div hidden><p>Collapsed panel text</p></div>"
+            '<div style="display: none"><p>Invisible offer</p></div>'
+            '<div inert><p>Inert demo</p></div>'
+            "<p>Visible service text</p>"
+        )
+        self.assertIn("Visible service text", info.text)
+        for hidden in ("Duka la Juma", "Shati", "Collapsed panel", "Invisible offer", "Inert demo"):
+            self.assertNotIn(hidden, info.text)
+        self.assertEqual([h["text"] for h in info.headings], ["We build websites"])
+        self.assertEqual(info.images, [])
+
+    def test_links_in_hidden_menus_are_still_found(self):
+        info = self.extract(
+            '<nav hidden><a href="/bot/">JamiiBot</a></nav><a href="/about/">About</a>'
+        )
+        urls = {link["url"]: link for link in info.links}
+        self.assertIn(BASE + "bot/", urls)
+        self.assertTrue(urls[BASE + "bot/"].get("nav"))
+        self.assertNotIn("nav", urls[BASE + "about/"])
+
+    def test_repeated_blocks_and_long_lines_are_kept_once(self):
+        quote = "Excellent service, they built our tour website quickly and well."
+        info = self.extract(
+            "<p>Partners</p>"
+            "<span>Supabase</span><span>Databases</span><span>Render</span><span>Cloud</span>"
+            "<span>Supabase</span><span>Databases</span><span>Render</span><span>Cloud</span>"
+            f"<blockquote>{quote}</blockquote><p>Daudi</p>"
+            f"<blockquote>{quote}</blockquote><p>Daudi</p>"
+            "<p>Live site</p><p>Other project</p><p>Live site</p>"
+        )
+        lines = info.text.split("\n")
+        self.assertEqual(lines.count("Supabase"), 1)
+        self.assertEqual(lines.count(quote), 1)
+        # Short lines that repeat with different content between them stay.
+        self.assertEqual(lines.count("Live site"), 2)
+
+    def test_repeated_headings_are_listed_once(self):
+        info = self.extract("<h3>WEMASA Tanzania</h3><p>a</p><h3>WEMASA Tanzania</h3><h2>WEMASA Tanzania</h2>")
+        self.assertEqual(
+            info.headings,
+            [{"level": 3, "text": "WEMASA Tanzania"}, {"level": 2, "text": "WEMASA Tanzania"}],
+        )
+
+    def test_decorative_images_are_skipped_but_logos_kept(self):
+        info = self.extract(
+            '<img src="/static/kili-mountain.svg">'
+            '<img src="/static/logo-white.svg">'
+            '<img src="/icons/check.png" width="16" height="16">'
+            '<img src="/work/project.webp" alt="Project screenshot" width="800">'
+        )
+        self.assertEqual(
+            [image["url"] for image in info.images],
+            [BASE + "static/logo-white.svg", BASE + "work/project.webp"],
+        )

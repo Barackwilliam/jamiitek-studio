@@ -5,7 +5,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-from apps.website_analyzer.crawler import crawl, link_score
+from apps.website_analyzer.crawler import crawl, link_score, page_key
 from apps.website_analyzer.fetch import FetchError, FetchResult, safe_fetch
 from apps.website_analyzer.url_safety import UnsafeURLError
 
@@ -43,6 +43,54 @@ class FakeFetch:
 
 def html_with_links(*hrefs):
     return ("<title>Home</title>" + "".join(f'<a href="{h}">{h}</a>' for h in hrefs)).encode()
+
+
+class PageChoiceTests(SimpleTestCase):
+    """The page limit is small, so the crawler should spend it on different,
+    useful pages: not query-string copies, translations or one section."""
+
+    START = "https://studio.example/"
+
+    def run_crawl(self, routes, max_pages):
+        fetch = FakeFetch(routes)
+        result = crawl(self.START, fetch=fetch, max_pages=max_pages, min_delay=0,
+                       sleep=lambda seconds: None)
+        return [page.url for page in result.pages], fetch
+
+    def test_page_key_ignores_tracking_queries_but_not_page_ids(self):
+        self.assertEqual(page_key("https://www.a.example/contact/?subject=Web"),
+                         page_key("https://a.example/contact"))
+        self.assertNotEqual(page_key("https://a.example/?page_id=2"),
+                            page_key("https://a.example/?page_id=3"))
+
+    def test_query_copies_of_a_page_are_read_once_without_the_query(self):
+        home = html_with_links("/contact/?subject=Website", "/contact/?subject=Apps", "/contact/")
+        urls, fetch = self.run_crawl({
+            self.START: page(self.START, home),
+            self.START + "contact/": page(self.START + "contact/"),
+        }, max_pages=8)
+        self.assertEqual(urls, [self.START, self.START + "contact/"])
+        self.assertNotIn(self.START + "contact/?subject=Website", fetch.calls)
+
+    def test_main_menu_pages_come_before_one_section_and_translations(self):
+        home = (
+            "<title>Home</title>"
+            '<header><a href="/bot/">JamiiBot</a></header>'
+            '<a href="/services/a/">Service A</a><a href="/services/b/">Service B</a>'
+            '<a href="/services/c/">Service C</a><a href="/services/d/">Service D</a>'
+            '<a href="/sw/huduma/">Huduma</a><a href="/portfolio/">Portfolio</a>'
+        ).encode()
+        routes = {self.START: page(self.START, home)}
+        for path in ("bot/", "services/a/", "services/b/", "services/c/", "services/d/",
+                     "sw/huduma/", "portfolio/"):
+            routes[self.START + path] = page(self.START + path)
+
+        urls, _ = self.run_crawl(routes, max_pages=5)
+
+        self.assertIn(self.START + "bot/", urls)          # in the main menu
+        self.assertIn(self.START + "portfolio/", urls)    # not crowded out by /services/
+        self.assertNotIn(self.START + "sw/huduma/", urls) # a translation waits
+        self.assertLess(sum("/services/" in url for url in urls), 4)
 
 
 class CrawlerTests(SimpleTestCase):

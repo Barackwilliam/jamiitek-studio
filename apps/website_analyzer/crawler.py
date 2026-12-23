@@ -28,11 +28,25 @@ RELEVANCE_KEYWORDS = {
     3: ["about", "kuhusu", "services", "service", "huduma", "products", "product",
         "bidhaa", "shop", "duka", "store", "menu", "pricing", "prices", "bei"],
     2: ["contact", "mawasiliano", "wasiliana", "rooms", "tours", "safari", "packages",
-        "courses", "programs", "portfolio", "solutions", "features", "offers", "catalog"],
+        "courses", "programs", "portfolio", "solutions", "features", "offers", "catalog",
+        "projects", "work", "kazi", "templates"],
     1: ["team", "timu", "gallery", "picha", "faq", "location", "mahali", "booking", "events"],
 }
 LOW_VALUE_KEYWORDS = ["login", "signin", "register", "cart", "checkout", "account", "privacy",
                       "terms", "cookie", "wp-admin", "feed", "tag/", "author/", "search"]
+
+# Query parameters that pick a different page (WordPress ids, product pages).
+# Any other query string (?subject=..., ?utm_source=...) is the same page.
+PAGE_QUERY_KEYS = frozenset({"p", "page_id", "id", "product", "cat", "category", "lang"})
+
+# Paths starting with one of these are usually a translation of a page in the
+# site's main language: worth reading only after the untranslated pages.
+LANGUAGE_PREFIXES = frozenset({
+    "sw", "en", "fr", "de", "es", "pt", "ar", "zh", "it", "nl", "ru", "hi", "ja",
+})
+
+# Links in the site's main menu are the pages its owner thinks matter most.
+NAV_BONUS = 2
 
 
 @dataclass
@@ -72,14 +86,46 @@ def _site_key(host):
     return host[4:] if host.startswith("www.") else host
 
 
-def link_score(url, text):
+def link_score(url, text, nav=False):
     haystack = (urlsplit(url).path + " " + (text or "")).lower()
     if any(word in haystack or word in url.lower() for word in LOW_VALUE_KEYWORDS):
         return -1
-    for score, words in RELEVANCE_KEYWORDS.items():
+    score = 0
+    for value, words in RELEVANCE_KEYWORDS.items():
         if any(word in haystack for word in words):
-            return score
-    return 0
+            score = value
+            break
+    return score + (NAV_BONUS if nav else 0)
+
+
+def page_key(url):
+    """Identify a page regardless of query strings that do not change it."""
+    parts = urlsplit(url)
+    query = "&".join(
+        pair for pair in parts.query.split("&")
+        if pair and pair.split("=", 1)[0].lower() in PAGE_QUERY_KEYS
+    )
+    path = parts.path.rstrip("/") or "/"
+    return urlunsplit((parts.scheme, _site_key(parts.hostname), path, query, ""))
+
+
+def without_extra_query(url):
+    parts = urlsplit(url)
+    query = "&".join(
+        pair for pair in parts.query.split("&")
+        if pair and pair.split("=", 1)[0].lower() in PAGE_QUERY_KEYS
+    )
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+
+
+def _first_segment(url):
+    segments = [part for part in urlsplit(url).path.split("/") if part]
+    return segments[0].lower() if segments else ""
+
+
+def _language_prefix(url):
+    segment = _first_segment(url)
+    return segment if segment in LANGUAGE_PREFIXES else ""
 
 
 class RobotsCache:
@@ -160,30 +206,43 @@ def crawl(
     robots = RobotsCache(fetch)
     deadline = clock() + time_budget
     allowed_hosts = {_site_key(urlsplit(start_url).hostname)}
-    seen = set()
+    seen = set()  # page_key() of every page queued or fetched
     queue = []  # (negative score, order, url, depth)
     order = 0
     last_request_at = None
+    start_language = _language_prefix(start_url)
+    # How many queued pages share a first path segment, so one section
+    # (/services/a, /services/b, ...) cannot use up the whole page limit.
+    section_counts = {}
 
     def record(page):
         result.pages.append(page)
         if on_page:
             on_page(page)
 
-    def enqueue(url, text, depth):
+    def enqueue(url, text, depth, nav=False):
         nonlocal order
-        if url in seen or not is_probably_page(url):
+        url = without_extra_query(url)
+        key = page_key(url)
+        if key in seen or not is_probably_page(url):
             return
         if not _same_site(urlsplit(url).hostname, allowed_hosts):
             return
-        score = link_score(url, text)
+        score = link_score(url, text, nav=nav)
         if score < 0:
             return
-        seen.add(url)
+        language = _language_prefix(url)
+        if language and language != start_language:
+            score -= 2
+        section = _first_segment(url)
+        if section:
+            score -= section_counts.get(section, 0)
+            section_counts[section] = section_counts.get(section, 0) + 1
+        seen.add(key)
         order += 1
         heapq.heappush(queue, (-score, order, url, depth))
 
-    seen.add(start_url)
+    seen.add(page_key(start_url))
     heapq.heappush(queue, (-100, 0, start_url, 0))
 
     while queue:
@@ -243,7 +302,7 @@ def crawl(
             # A start page that redirects (for example to www. or another
             # domain) defines the site we are analyzing.
             allowed_hosts.add(_site_key(urlsplit(response.url).hostname))
-        seen.add(response.url)
+        seen.add(page_key(response.url))
 
         info = extract_page(response.body, response.url, response.charset)
         record(CrawledPage(
@@ -253,6 +312,6 @@ def crawl(
 
         if depth < max_depth:
             for link in info.links:
-                enqueue(link["url"], link["text"], depth + 1)
+                enqueue(link["url"], link["text"], depth + 1, nav=link.get("nav", False))
 
     return result
