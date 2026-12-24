@@ -40,8 +40,15 @@ class HomePageTests(TestCase):
     def test_menus_send_the_free_scan_to_leadscout(self):
         response = self.client.get(reverse("core:home"))
 
-        self.assertContains(response, 'href="https://scan.jamiitek.co.tz/"', count=3)
+        self.assertContains(response, 'href="https://scan.jamiitek.co.tz/"', count=2)
         self.assertContains(response, 'href="https://studio.jamiitek.co.tz/"')
+
+    def test_footer_is_one_slim_line(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, 'class="site-foot"')
+        self.assertNotContains(response, "BRELA")
+        self.assertNotContains(response, "jt-footer.css")
 
     def test_pages_report_server_time(self):
         response = self.client.get(reverse("core:home"))
