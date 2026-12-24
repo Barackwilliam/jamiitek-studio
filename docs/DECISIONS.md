@@ -599,3 +599,6 @@ Every AI coding assistant working on this project must:
 This decision log exists to maintain continuity, not to prevent improvement.
 
 Decisions should remain stable enough to support consistent development but flexible enough to change when testing, user feedback, security analysis, or technical evidence demonstrates a better approach.
+
+### DEC-030: Slim footer instead of the jamiitek.com footer (Dec 24, 2026)
+- The owner asked to remove the jamiitek.com footer from studio. It is replaced by one line: © year, a link to www.jamiitek.com, "AI Studio". `static/jt/jt-footer.css` and `templates/includes/jt_footer.html` are gone; header and sidebar stay as in DEC-029. The menus' "Free web scan" now opens LeadScout at https://scan.jamiitek.co.tz/.

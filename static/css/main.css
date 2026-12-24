@@ -2231,3 +2231,9 @@ details summary {
     animation: none;
   }
 }
+
+/* Slim footer (replaces the jamiitek.com footer) */
+.site-foot { border-top: 1px solid rgba(255,255,255,.08); background: #0a2245; padding: 18px 20px; text-align: center; }
+.site-foot p { margin: 0; font-size: .875rem; color: rgba(255,255,255,.65); }
+.site-foot a { color: var(--gold); text-decoration: none; font-weight: 600; }
+.site-foot a:hover { text-decoration: underline; }
