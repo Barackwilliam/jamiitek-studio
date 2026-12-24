@@ -259,6 +259,18 @@ See `docs/ARCHITECTURE.md`, section 17, for the candidate zero-budget tools and 
 - FFmpeg rendering must use short, low-resolution previews during development, with bounded concurrency.
 - Database work does not need local resources, because PostgreSQL runs on Supabase (DEC-018) and tests use SQLite.
 
+### DEC-029: JamiiTek's Header, Phone Sidebar, Footer and Colours on the Studio
+
+**Status:** Accepted (the owner asked on 2026-12-24 for a very modern design using jamiitek.com's header, sidebar and footer, in English)
+
+**Date:** 2026-12-24
+
+**Decision:**
+- Copy jamiitek.com's header, phone sidebar and footer (fraternal repo: `site/_header.html`, `site/_side.html`, `site/_footer.html`, `jt-nav.css`, `jt-footer.css`, `jt-nav.js`) into `static/jt/` and `templates/includes/jt_*.html`. The CSS and script are unchanged apart from font paths, so the look matches jamiitek.com; links to JamiiTek pages go to www.jamiitek.com.
+- Studio changes: the header's links are the studio's (Studio, My projects, Free scan, Plans) plus Services, JamiiBot and Contact on jamiitek.com, and the right side shows Log in / Sign up free, or Log out / New project. The footer leaves out the newsletter form (it posts to jamiitek.com, which `form-action 'self'` blocks), the "Systems operational" badge and the payment list, which do not apply here.
+- The sidebar's entrance delays come from CSS `:nth-of-type` instead of `style="--i:N"`, because the studio's CSP forbids style attributes.
+- The whole studio uses JamiiTek's navy and gold palette, Sora for headings and Inter for text (self-hosted, about 100 KB once, cached for a year). Primary buttons use JamiiTek's gold gradient.
+
 ### DEC-028: Sign-up With Name, Email and One Password; Log-in With Email
 
 **Status:** Accepted (the owner said on 2026-12-24 that the sign-up page still looked like Django's default form and asked for a very modern design)
