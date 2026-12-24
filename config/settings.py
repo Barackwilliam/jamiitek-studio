@@ -293,6 +293,10 @@ SESSION_COOKIE_HTTPONLY = True
 # Any service with an OpenAI-compatible chat completions API. Leave empty to
 # disable AI features. The key is a secret and must never reach the browser.
 
+# Shared secret for the read-only admin API used by JamiiTek Manage
+# (apps/core/admin_api.py). Empty = the endpoint answers 404.
+JAMIITEK_ADMIN_KEY = os.environ.get("JAMIITEK_ADMIN_KEY", "").strip()
+
 AI_TEXT_PROVIDER_NAME = os.environ.get("AI_TEXT_PROVIDER_NAME", "").strip() or "AI service"
 AI_TEXT_BASE_URL = os.environ.get("AI_TEXT_BASE_URL", "").strip()
 AI_TEXT_API_KEY = os.environ.get("AI_TEXT_API_KEY", "").strip()
