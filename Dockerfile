@@ -21,6 +21,7 @@ COPY . .
 
 # Static files are collected at build time. The key below exists only for this
 # build step; the real DJANGO_SECRET_KEY comes from the host's environment.
+ENV DJANGO_STATIC_MANIFEST=true
 RUN DJANGO_DEBUG=False DJANGO_SECRET_KEY=build-only-not-secret \
     python manage.py collectstatic --noinput \
     && chmod +x deploy/start.sh \

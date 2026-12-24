@@ -339,7 +339,10 @@ def request_report(analysis, language=None):
 
 
 def queue_report_after_analysis(sender, analysis, **kwargs):
-    """Signal receiver: write the report automatically when AI is set up."""
+    """Signal receiver: write the report automatically when AI is set up.
+    Free guest scans get no written report; it is part of a full account."""
+    if analysis.project_id is None:
+        return
     if text_provider_is_configured() and getattr(settings, "AI_REPORT_AUTO", True):
         try:
             request_report(analysis)

@@ -59,6 +59,13 @@ class Command(BaseCommand):
             stale = handler.fail_stale()
             if stale:
                 self.stdout.write(f"Marked {stale} interrupted {handler.name} job(s) as failed.")
+        try:
+            # Free guest scans nobody claimed are kept only for a few days.
+            from apps.website_analyzer.guest import delete_old_guest_scans
+
+            delete_old_guest_scans()
+        except Exception:
+            logger.exception("Could not delete old guest scans")
         self.stdout.write("Worker started. Press Ctrl+C to stop.")
         try:
             while True:

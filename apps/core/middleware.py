@@ -1,3 +1,5 @@
+import time
+
 from django.conf import settings
 
 # Everything the pages use comes from this site: no inline scripts or styles,
@@ -32,4 +34,19 @@ class SecurityHeadersMiddleware:
         if self.csp:
             response.headers.setdefault("Content-Security-Policy", self.csp)
         response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        return response
+
+
+class ServerTimingMiddleware:
+    """Adds `Server-Timing: app;dur=<ms>` so the time the server spent on a
+    page can be read in the browser's developer tools (Network > Timing)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        started = time.perf_counter()
+        response = self.get_response(request)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        response.headers.setdefault("Server-Timing", f"app;dur={elapsed_ms:.1f}")
         return response

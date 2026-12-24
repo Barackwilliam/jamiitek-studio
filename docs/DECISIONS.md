@@ -259,6 +259,26 @@ See `docs/ARCHITECTURE.md`, section 17, for the candidate zero-budget tools and 
 - FFmpeg rendering must use short, low-resolution previews during development, with bounded concurrency.
 - Database work does not need local resources, because PostgreSQL runs on Supabase (DEC-018) and tests use SQLite.
 
+### DEC-027: Free Guest Scan, Account for the Full Studio, and a Fast Public Design
+
+**Status:** Accepted (the owner asked on 2026-12-24 for a professional, attractive design for studio.jamiitek.co.tz, pages from log-in to sign-up opening in under 0.2 seconds, and visitors getting about 30% of the service without an account)
+
+**Date:** 2026-12-24
+
+**Context:** Every useful page needed an account, so a visitor saw only a short home page that still said analysis was "not available yet". The owner wants visitors to try part of the service first and to need an account for the rest.
+
+**Decision:**
+- **What a guest gets (about a third):** a quick scan of one website from the home page, without an account: up to `GUEST_SCAN_MAX_PAGES` pages (3), the overall and category scores, and the `GUEST_SCAN_FINDINGS_SHOWN` (3) most important problems (problems before warnings). Guests do not get the other checks, the page details, the written AI report, the business profile, scripts, posters or videos. Each address may start `GUEST_SCANS_PER_IP_PER_DAY` (3) scans a day, and all guests together `GUEST_SCANS_PER_DAY` (150), so the free worker and AI quota are protected. All numbers are settings.
+- A guest scan is a `WebsiteAnalysis` without a project. The browser keeps a random token in a signed, HTTP-only cookie; only its SHA-256 is stored, and only that browser can open the scan. No AI report or profile suggestions are made for guest scans.
+- When the visitor signs up or logs in in the same browser, each of their guest scans becomes a project of their own and a full analysis (8 pages) is queued, which writes the AI report automatically. Unclaimed guest scans are deleted after `GUEST_SCAN_KEEP_DAYS` (7) when the worker starts and by `cleanup --delete`.
+- A signed-in user can also start an analysis from the home page; it creates (or reuses) the project for that address.
+- **Speed:** the home, log-in and sign-up pages make no database queries for visitors. One stylesheet with system fonts and inline SVG icons, no web fonts, images or scripts. In the Docker image static files get content-hashed names (`DJANGO_STATIC_MANIFEST`), so browsers keep them for a year. Each response carries `Server-Timing: app;dur=...` so the server's own time can be read in the browser.
+- **What 0.2 s can mean on the free plan:** the server answers these pages in a few milliseconds, but the studio runs in Frankfurt, so a visitor in Tanzania also waits for the network (usually more than 0.2 s for a first visit, which needs a new secure connection). Render's free service also sleeps after 15 minutes without visitors, and the first visit after that takes tens of seconds. Keeping it awake (an outside check every few minutes) or a paid plan or nearer region are the owner's call (DEC-016).
+
+**Alternatives considered:** A JavaScript single-page app (more to download, slower first view); blurred real results for guests (the hidden data would still reach the browser); a separate guest model (duplicates the analysis pipeline).
+
+**Review conditions:** Revisit the limits after real use, or if guest scans crowd out account work on the free worker.
+
 ### DEC-026: Full Website Report Written by AI From the Analysis and a Rule-Based Audit
 
 **Status:** Accepted
