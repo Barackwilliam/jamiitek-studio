@@ -1,8 +1,12 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.core.admin_api import admin_summary
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Read-only admin data for JamiiTek Manage (X-Admin-Key header).
+    path("api/admin/summary/", admin_summary, name="admin-summary"),
     path("accounts/", include("apps.accounts.urls")),
     path("scan/", include("apps.website_analyzer.guest_urls")),
     path("projects/", include("apps.projects.urls")),
