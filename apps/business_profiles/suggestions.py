@@ -266,4 +266,8 @@ def refresh_suggestions(project, analysis):
 
 
 def refresh_suggestions_after_analysis(sender, analysis, **kwargs):
+    if analysis.project_id is None:
+        # A free guest scan has no project yet; suggestions are made when
+        # the visitor's full analysis runs in their own project.
+        return
     refresh_suggestions(analysis.project, analysis)

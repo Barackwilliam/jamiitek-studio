@@ -86,5 +86,9 @@ class Command(BaseCommand):
         if delete:
             removed = delete_old_events()
             self.stdout.write(f"Removed {removed} old rate-limit record(s).")
+            from apps.website_analyzer.guest import delete_old_guest_scans
+
+            removed = delete_old_guest_scans()
+            self.stdout.write(f"Removed {removed} old guest scan record(s).")
         if not delete and (temp or orphans):
             self.stdout.write("Nothing was deleted. Run again with --delete to remove these.")

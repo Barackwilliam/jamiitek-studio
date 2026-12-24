@@ -95,6 +95,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.middleware.ServerTimingMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Serves collected static files when DEBUG is off (DEC-025).
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -239,9 +240,14 @@ STORAGES = {
     "staticfiles": {
         # Compressed copies for hosted use; plain storage keeps tests and
         # local development free of a collectstatic step.
+        # With DJANGO_STATIC_MANIFEST (set in the Docker image), file names
+        # carry a content hash, so browsers keep CSS and icons for a year and
+        # only download them again when they change (DEC-027).
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
             if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if env_bool("DJANGO_STATIC_MANIFEST", default=False)
             else "whitenoise.storage.CompressedStaticFilesStorage"
         ),
     },
@@ -310,6 +316,22 @@ AI_REPORT_TIMEOUT = float(os.environ.get("AI_REPORT_TIMEOUT", "120"))
 AI_TEXT_REASONING_EFFORT = os.environ.get("AI_TEXT_REASONING_EFFORT", "").strip().lower()
 # Wait this long at most when the provider asks us to slow down mid-report.
 AI_REPORT_MAX_RATE_WAIT = float(os.environ.get("AI_REPORT_MAX_RATE_WAIT", "65"))
+
+
+# Free guest scans (DEC-027)
+# ------------------------------------------------------------------------------
+# Visitors without an account get a quick scan: a few pages, the scores and
+# the most important problems. Everything else (full analysis, every check,
+# the written AI report, business profile, scripts, posters and videos) needs
+# an account. Change these numbers to give guests more or less.
+
+GUEST_SCAN_MAX_PAGES = int(os.environ.get("GUEST_SCAN_MAX_PAGES", "3"))
+GUEST_SCAN_FINDINGS_SHOWN = int(os.environ.get("GUEST_SCAN_FINDINGS_SHOWN", "3"))
+GUEST_SCANS_PER_IP_PER_DAY = int(os.environ.get("GUEST_SCANS_PER_IP_PER_DAY", "3"))
+# A cap for all guests together, so the free worker is never swamped.
+GUEST_SCANS_PER_DAY = int(os.environ.get("GUEST_SCANS_PER_DAY", "150"))
+# Unclaimed guest scans are deleted after this many days.
+GUEST_SCAN_KEEP_DAYS = int(os.environ.get("GUEST_SCAN_KEEP_DAYS", "7"))
 
 
 # Logging

@@ -1,17 +1,28 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}{% translate "Log in" %} · JamiiTek{% endblock %}
+{% block title %}{% translate "Log in" %} · JamiiTek AI Studio{% endblock %}
+{% block main_class %}full{% endblock %}
+{% block messages_class %} container{% endblock %}
 
 {% block content %}
-<section class="narrow">
-  <h1>{% translate "Log in" %}</h1>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="button">{% translate "Log in" %}</button>
-  </form>
-  <p>{% translate "No account yet?" %} <a href="{% url 'signup' %}">{% translate "Sign up" %}</a></p>
-</section>
+<div class="auth-shell">
+  <section class="auth-main" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <h1 id="auth-title">{% translate "Welcome back" %}</h1>
+      <p class="subtitle">{% translate "Log in to your studio." %}</p>
+      {% if next and "/scan/" in next %}
+        <p class="auth-note">{% include "includes/check_icon.html" %}<span>{% translate "Your free scan will be saved to your account, and the full analysis starts right away." %}</span></p>
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="button button-large button-block">{% translate "Log in" %}</button>
+      </form>
+      <p class="auth-switch">{% translate "No account yet?" %} <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Sign up free" %}</a></p>
+    </div>
+  </section>
+  {% include "includes/auth_aside.html" %}
+</div>
 {% endblock %}
