@@ -1939,3 +1939,235 @@ details summary {
     padding: 1.75rem 1.25rem;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Modern log-in and sign-up fields (DEC-028)
+   ------------------------------------------------------------------------ */
+.auth-badge {
+  display: inline-flex;
+  margin-bottom: 1rem;
+}
+
+.auth-badge .brand-mark {
+  width: 44px;
+  height: 44px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-field label {
+  display: block;
+  font-weight: 650;
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.input-wrap input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.75rem 3rem 0.75rem 2.9rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.input-wrap input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.input-wrap input:hover {
+  border-color: var(--border);
+}
+
+.input-wrap input:focus {
+  outline: none;
+  background: var(--bg);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.input-wrap:focus-within .input-icon {
+  color: var(--accent);
+}
+
+.has-error .input-wrap input {
+  border-color: var(--danger);
+}
+
+.has-error .input-icon {
+  color: var(--danger);
+}
+
+.field-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  color: var(--danger);
+}
+
+.reveal {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.reveal svg {
+  width: 22px;
+  height: 22px;
+}
+
+.reveal[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.pw-strength {
+  margin-top: -0.4rem;
+}
+
+.pw-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 0.6rem;
+}
+
+.pw-bar i {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  transition: background-color 0.2s ease;
+}
+
+.pw-strength[data-score="1"] .pw-bar i:nth-child(-n+1) { background: var(--danger); }
+.pw-strength[data-score="2"] .pw-bar i:nth-child(-n+2) { background: var(--warning); }
+.pw-strength[data-score="3"] .pw-bar i:nth-child(-n+3) { background: var(--teal); }
+.pw-strength[data-score="4"] .pw-bar i { background: var(--good); }
+
+.pw-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.pw-checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pw-checks li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  flex: none;
+}
+
+.pw-checks li.ok {
+  color: var(--good);
+}
+
+.pw-checks li.ok::before {
+  border-color: var(--good);
+  background: var(--good);
+  box-shadow: inset 0 0 0 3px var(--bg);
+}
+
+.fine-print {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Compact header on phones: brand and links on one line. */
+@media (max-width: 40rem) {
+  .header-inner {
+    flex-wrap: nowrap;
+    min-height: 3.5rem;
+  }
+
+  .brand {
+    font-size: 1rem;
+    gap: 0.45rem;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav-list a:not(.button) {
+    font-size: 0.9rem;
+  }
+
+  .auth-shell {
+    min-height: 0;
+  }
+
+  .auth-main {
+    padding: 1.5rem 1rem 2.5rem;
+    background: var(--bg);
+  }
+
+  .auth-card {
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+    padding: 0.5rem 0.25rem;
+  }
+
+  .auth-card h1 {
+    font-size: 1.55rem;
+  }
+}
+
+@media (max-width: 23.5rem) {
+  .brand span {
+    display: none;
+  }
+}

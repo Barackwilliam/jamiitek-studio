@@ -2,7 +2,6 @@ from datetime import timedelta
 
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
-from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -10,7 +9,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.core import ratelimit
 
-from .forms import RateLimitedAuthenticationForm
+from .forms import RateLimitedAuthenticationForm, SignupForm
 
 SIGNUP_WINDOW = timedelta(hours=1)
 SIGNUP_LIMIT_PER_IP = 10
@@ -47,7 +46,7 @@ def signup(request):
     next_url = _safe_next(request)
     if request.user.is_authenticated:
         return redirect(next_url or "projects:list")
-    form = UserCreationForm(request.POST or None)
+    form = SignupForm(request.POST or None)
     status = 200
     if request.method == "POST":
         ip = ratelimit.client_ip(request)

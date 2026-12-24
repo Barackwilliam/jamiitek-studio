@@ -1,0 +1,14 @@
+{% load i18n %}{# field, icon ("user"|"mail"|"lock"), password (bool), hint #}
+<div class="auth-field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <div class="input-wrap">
+    <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{% if icon == "mail" %}<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6"/>{% elif icon == "lock" %}<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5.5 11h13v9h-13zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>{% else %}<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/>{% endif %}</svg>
+    {{ field }}
+    {% if password %}
+      <button type="button" class="reveal" data-reveal="{{ field.id_for_label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false" aria-label="{% translate 'Show password' %}" data-label-show="{% translate 'Show password' %}" data-label-hide="{% translate 'Hide password' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    {% endif %}
+  </div>
+  {% for error in field.errors %}<p class="field-error" id="{{ field.id_for_label }}_error">{{ error }}</p>{% endfor %}
+</div>

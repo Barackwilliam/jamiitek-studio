@@ -259,6 +259,20 @@ See `docs/ARCHITECTURE.md`, section 17, for the candidate zero-budget tools and 
 - FFmpeg rendering must use short, low-resolution previews during development, with bounded concurrency.
 - Database work does not need local resources, because PostgreSQL runs on Supabase (DEC-018) and tests use SQLite.
 
+### DEC-028: Sign-up With Name, Email and One Password; Log-in With Email
+
+**Status:** Accepted (the owner said on 2026-12-24 that the sign-up page still looked like Django's default form and asked for a very modern design)
+
+**Date:** 2026-12-24
+
+**Decision:**
+- Sign-up asks for name, email and one password, with a show-password button and live checks (length, not only numbers, not the name or email) and a strength bar from `static/js/auth.js`. Django's password validators still run on the server and their messages show under the field. There is no password confirmation field; the show button replaces it.
+- The email (lower case) becomes the username where it is a valid, unused username; otherwise a short generated username is used. One email can have one account.
+- Log-in accepts the email or the username. An unknown email fails exactly like a wrong password, and the existing rate limits still apply.
+- Both pages use their own field markup (icon, label, inline error with `aria-invalid` and `aria-describedby`) instead of Django's default rendering.
+
+**Alternatives considered:** Keeping usernames (people forget them); a passwordless email link (needs an email service, DEC-016).
+
 ### DEC-027: Free Guest Scan, Account for the Full Studio, and a Fast Public Design
 
 **Status:** Accepted (the owner asked on 2026-12-24 for a professional, attractive design for studio.jamiitek.co.tz, pages from log-in to sign-up opening in under 0.2 seconds, and visitors getting about 30% of the service without an account)
