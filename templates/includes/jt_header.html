@@ -1,6 +1,6 @@
-{% load static i18n %}{# Header and phone sidebar from jamiitek.com (fraternal: site/_header.html, site/_side.html).
+{% load static i18n %}{% comment %} Header and phone sidebar from jamiitek.com (fraternal: site/_header.html, site/_side.html).
    Styles: static/jt/jt-nav.css (copied unchanged except font paths) and studio.css; script: static/jt/jt-nav.js.
-   No inline styles: the studio's Content-Security-Policy does not allow them. #}{% with u=request.resolver_match.url_name %}
+   No inline styles: the studio's Content-Security-Policy does not allow them. {% endcomment %}{% with u=request.resolver_match.url_name %}
 <header class="hdr" id="hdr">
   <i class="hdr__bar" aria-hidden="true"></i>
   <div class="wrap hdr__in">
