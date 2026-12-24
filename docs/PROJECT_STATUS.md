@@ -501,6 +501,14 @@ When evidence is unavailable, explicitly state that the status is unknown or unv
 
 **Not yet verified online:** the design on real phones, the guest scan on Render, and real load times from Tanzania.
 
+### 4.13 Verification record: Modern sign-up and log-in (DEC-028)
+
+**Changed (2026-12-24, branch `claude/modern-auth`):** after PR #14 went live, the owner's phone showed the sign-up page still using Django's username field and long password rules. Sign-up now asks for name, email and one password, with show/hide and live password checks; log-in accepts the email. The phone header now fits on one line.
+
+The owner then asked for jamiitek.com's header, sidebar and footer and a more modern look (DEC-029): copied in, with JamiiTek's navy and gold colours and fonts on every page.
+
+**Verified locally:** the full test suite passes with `DJANGO_DEBUG=true`, including new tests for email sign-up, duplicate email, password rules, email log-in and the page no longer showing Django's default help text.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

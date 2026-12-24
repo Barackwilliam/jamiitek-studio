@@ -96,12 +96,12 @@ class LoginRateLimitTests(TestCase):
 class SignupRateLimitTests(TestCase):
     def test_signups_per_address_are_limited(self):
         for i in range(10):
-            self.client.post(reverse("signup"), {"username": f"u{i}", "password1": "x", "password2": "y"},
+            self.client.post(reverse("signup"), {"name": "U", "email": f"u{i}@x.example", "password": "x"},
                              REMOTE_ADDR="10.1.1.1")
         response = self.client.post(reverse("signup"), {
-            "username": "late", "password1": PASSWORD, "password2": PASSWORD}, REMOTE_ADDR="10.1.1.1")
+            "name": "Late", "email": "late@x.example", "password": PASSWORD}, REMOTE_ADDR="10.1.1.1")
         self.assertEqual(response.status_code, 429)
-        self.assertFalse(get_user_model().objects.filter(username="late").exists())
+        self.assertFalse(get_user_model().objects.filter(email="late@x.example").exists())
 
 
 class SecurityHeaderTests(TestCase):

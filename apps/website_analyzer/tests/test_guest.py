@@ -192,14 +192,14 @@ class ClaimGuestScanTests(GuestScanTestCase):
 
         response = self.client.post(
             reverse("signup") + "?next=" + scan_url,
-            {"username": "amina", "password1": self.password, "password2": self.password,
+            {"name": "Amina", "email": "amina@duka.co.tz", "password": self.password,
              "next": scan_url},
         )
 
         self.assertRedirects(response, scan_url, fetch_redirect_response=False)
         scan.refresh_from_db()
         project = scan.project
-        self.assertEqual(project.owner.username, "amina")
+        self.assertEqual(project.owner.email, "amina@duka.co.tz")
         self.assertEqual(scan.guest_token_hash, "")
         full = project.analyses.first()
         self.assertNotEqual(full, scan)
@@ -234,7 +234,7 @@ class ClaimGuestScanTests(GuestScanTestCase):
     def test_signup_ignores_unsafe_next(self):
         response = self.client.post(
             reverse("signup"),
-            {"username": "amina", "password1": self.password, "password2": self.password,
+            {"name": "Amina", "email": "amina@duka.co.tz", "password": self.password,
              "next": "https://evil.example/"},
         )
 

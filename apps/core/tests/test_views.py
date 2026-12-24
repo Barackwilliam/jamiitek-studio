@@ -27,6 +27,16 @@ class HomePageTests(TestCase):
                 response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 200)
 
+    def test_template_comments_never_show_on_pages(self):
+        # Django's {# #} only works on one line; longer notes must use
+        # {% comment %}, or the note appears as text on the page.
+        for name in ("core:home", "login", "signup"):
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                self.assertNotContains(response, "{#")
+                self.assertNotContains(response, "#}")
+                self.assertNotContains(response, "fraternal")
+
     def test_pages_report_server_time(self):
         response = self.client.get(reverse("core:home"))
 
