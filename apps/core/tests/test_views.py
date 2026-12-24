@@ -37,6 +37,12 @@ class HomePageTests(TestCase):
                 self.assertNotContains(response, "#}")
                 self.assertNotContains(response, "fraternal")
 
+    def test_menus_send_the_free_scan_to_leadscout(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, 'href="https://scan.jamiitek.co.tz/"', count=3)
+        self.assertContains(response, 'href="https://studio.jamiitek.co.tz/"')
+
     def test_pages_report_server_time(self):
         response = self.client.get(reverse("core:home"))
 

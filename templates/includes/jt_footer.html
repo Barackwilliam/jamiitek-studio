@@ -20,8 +20,8 @@
       <div class="fcol">
         <h4>{% translate "Studio" %}</h4>
         <ul>
-          <li><a href="{% url 'core:home' %}">{% translate "Studio home" %}</a></li>
-          <li><a href="{% url 'core:home' %}#scan-url">{% translate "Free website scan" %}</a></li>
+          <li><a href="{% url 'core:home' %}">AI Studio</a></li>
+          <li><a href="https://scan.jamiitek.co.tz/">{% translate "Free web scan" %}</a></li>
           <li><a href="{% url 'core:home' %}#plans">{% translate "Plans" %}</a></li>
           {% if user.is_authenticated %}
             <li><a href="{% url 'projects:list' %}">{% translate "My projects" %}</a></li>
