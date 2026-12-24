@@ -1,6 +1,7 @@
 import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -15,9 +16,20 @@ logger = logging.getLogger(__name__)
 WORKER_STALE_AFTER = timedelta(minutes=2)
 
 
+def home_context(**extra):
+    """What the home page shows about the free scan; no database queries,
+    so the page stays fast for visitors."""
+    return {
+        "guest_pages": settings.GUEST_SCAN_MAX_PAGES,
+        "guest_findings": settings.GUEST_SCAN_FINDINGS_SHOWN,
+        "guest_per_day": settings.GUEST_SCANS_PER_IP_PER_DAY,
+        **extra,
+    }
+
+
 @require_safe
 def home(request):
-    return render(request, "core/home.html")
+    return render(request, "core/home.html", home_context())
 
 
 def _database_is_available():

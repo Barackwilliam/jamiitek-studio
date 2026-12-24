@@ -15,9 +15,14 @@ class WebsiteAnalysis(models.Model):
 
     ACTIVE_STATUSES = (Status.QUEUED, Status.RUNNING)
 
+    # Empty for a free guest scan until the visitor makes an account and the
+    # scan is moved into one of their projects (see guest.py).
     project = models.ForeignKey(
-        "projects.Project", on_delete=models.CASCADE, related_name="analyses"
+        "projects.Project", on_delete=models.CASCADE, related_name="analyses",
+        null=True, blank=True,
     )
+    # SHA-256 of the guest's random browser token; never the token itself.
+    guest_token_hash = models.CharField(max_length=64, blank=True, db_index=True)
     start_url = models.URLField(max_length=2048)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
     max_pages = models.PositiveSmallIntegerField(default=8)
@@ -48,6 +53,10 @@ class WebsiteAnalysis(models.Model):
         return f"Analysis of {self.start_url} ({self.status})"
 
     @property
+    def is_guest(self):
+        return self.project_id is None
+
+    @property
     def is_active(self):
         return self.status in self.ACTIVE_STATUSES
 
@@ -67,6 +76,8 @@ class WebsiteAnalysis(models.Model):
         )
 
     def get_absolute_url(self):
+        if self.project_id is None:
+            return reverse("scan:detail", args=[self.pk])
         return reverse("website_analyzer:detail", args=[self.project_id, self.pk])
 
 

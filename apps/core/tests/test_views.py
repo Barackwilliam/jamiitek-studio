@@ -13,11 +13,24 @@ class HomePageTests(TestCase):
         self.assertTemplateUsed(response, "core/home.html")
         self.assertContains(response, "JamiiTek")
 
-    def test_home_page_states_development_status_honestly(self):
+    def test_home_page_offers_the_free_scan_without_old_status_text(self):
         response = self.client.get(reverse("core:home"))
 
-        self.assertContains(response, "Website analysis and content creation are not available yet")
-        self.assertNotContains(response, "<form")
+        self.assertNotContains(response, "not available yet")
+        self.assertContains(response, 'action="/scan/"')
+        self.assertContains(response, "Up to 3 pages read")
+
+    def test_public_pages_make_no_database_queries(self):
+        # Keeps the pages a visitor opens first fast (DEC-027).
+        for name in ("core:home", "login", "signup"):
+            with self.subTest(page=name), self.assertNumQueries(0):
+                response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200)
+
+    def test_pages_report_server_time(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertTrue(response.headers["Server-Timing"].startswith("app;dur="))
 
     def test_home_page_declares_language_and_skip_link(self):
         response = self.client.get(reverse("core:home"))

@@ -493,6 +493,14 @@ If a feature is only partially implemented, record the completed portion and the
 
 When evidence is unavailable, explicitly state that the status is unknown or unverified.
 
+### 4.12 Verification record: New public design and free guest scan (DEC-027)
+
+**Changed (2026-12-24, branch `claude/studio-new-ui`):** new design for every page (header, footer, buttons, forms, cards), a new home page with a one-box website scan, new log-in and sign-up pages, and a free guest scan page. Guests get a 3-page scan with scores and the 3 most important problems; signing up or logging in moves their scans into projects and starts the full analysis. Old home text saying analysis was "not available yet" is gone.
+
+**Verified locally:** the full test suite passes (new tests in `apps/website_analyzer/tests/test_guest.py` and `apps/core/tests/test_views.py`, including that the home, log-in and sign-up pages make no database queries). With `DEBUG` off, Gunicorn and the hashed static files, the server answered the home, log-in and sign-up pages in about 2 ms on a local machine; the stylesheet is about 7 KB compressed and cached for a year.
+
+**Not yet verified online:** the design on real phones, the guest scan on Render, and real load times from Tanzania.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

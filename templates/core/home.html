@@ -1,42 +1,179 @@
 {% extends "base.html" %}
 {% load i18n %}
 
+{% block title %}{% translate "JamiiTek AI Studio · Free website scan and AI marketing content" %}{% endblock %}
+{% block main_class %}full{% endblock %}
+{% block messages_class %} container{% endblock %}
+
 {% block content %}
-<section class="hero">
-  <h1>{% translate "Turn your website into marketing content" %}</h1>
-  <p class="lead">
-    {% blocktranslate trimmed %}
-      JamiiTek AI Marketing Studio will read the public information on your
-      business website, let you check and correct it, and help you create
-      accurate marketing content from it.
-    {% endblocktranslate %}
-  </p>
-  {% if user.is_authenticated %}
-    <a href="{% url 'projects:list' %}" class="button">{% translate "Go to my projects" %}</a>
-  {% else %}
-    <a href="{% url 'signup' %}" class="button">{% translate "Create a free account" %}</a>
-  {% endif %}
+<section class="dark-band landing-hero" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>{% translate "AI Marketing Studio by JamiiTek" %}</p>
+      <h1 id="hero-title">{% translate "See what your website is" %} <span class="gradient-text">{% translate "really telling customers" %}</span></h1>
+      <p class="lead">
+        {% blocktranslate trimmed %}
+          Scan any business website in seconds. Get a score, the problems that
+          cost you customers, and with a free account a full AI report,
+          marketing scripts, posters and videos built from your real information.
+        {% endblocktranslate %}
+      </p>
+      <form class="scan-form" method="post" action="{% url 'scan:start' %}">
+        {% csrf_token %}
+        <label for="scan-url" class="visually-hidden">{% translate "Website address" %}</label>
+        <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
+               placeholder="{% translate 'yourbusiness.co.tz' %}" value="{{ scan_url|default:'' }}" required maxlength="2048"
+               {% if scan_error %}aria-invalid="true" aria-describedby="scan-error"{% endif %}>
+        <button type="submit" class="button button-large">{% if user.is_authenticated %}{% translate "Analyze" %}{% else %}{% translate "Scan free" %}{% endif %}</button>
+      </form>
+      {% if scan_error %}
+        <p class="scan-error" id="scan-error" role="alert">{{ scan_error }}{% if not user.is_authenticated %} <a href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}</p>
+      {% endif %}
+      <ul class="trust-row">
+        {% if user.is_authenticated %}
+          <li>{% include "includes/check_icon.html" %}{% translate "Full analysis of up to 8 pages" %}</li>
+          <li>{% include "includes/check_icon.html" %}{% translate "Written AI report" %}</li>
+          <li><a class="button button-ghost button-small" href="{% url 'projects:list' %}">{% translate "Go to my projects" %}</a></li>
+        {% else %}
+          <li>{% include "includes/check_icon.html" %}{% translate "No account needed" %}</li>
+          <li>{% include "includes/check_icon.html" %}{% blocktranslate count counter=guest_pages %}{{ counter }} page read{% plural %}{{ counter }} pages read{% endblocktranslate %}</li>
+          <li>{% include "includes/check_icon.html" %}{% translate "Score and top problems" %}</li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <div class="demo-card" aria-label="{% translate 'Example of a scan result' %}">
+      <p class="demo-label">{% translate "Example result" %}</p>
+      <div class="demo-top">
+        {% include "includes/score_ring.html" with score=82 %}
+        <div>
+          <p class="demo-site">example.com</p>
+          <p class="muted">{% translate "8 pages read · 21 checks" %}</p>
+        </div>
+      </div>
+      <ul class="demo-bars">
+        <li><span>{% translate "Search visibility" %}</span><span class="demo-value">94</span><span class="bar"><i class="w94"></i></span></li>
+        <li><span>{% translate "Contact and trust" %}</span><span class="demo-value">82</span><span class="bar"><i class="w82"></i></span></li>
+        <li><span>{% translate "Content and message" %}</span><span class="demo-value">64</span><span class="bar"><i class="w64"></i></span></li>
+        <li><span>{% translate "Images and accessibility" %}</span><span class="demo-value">50</span><span class="bar"><i class="w50"></i></span></li>
+      </ul>
+    </div>
+  </div>
 </section>
 
-<section class="notice" aria-labelledby="status-heading">
-  <h2 id="status-heading">{% translate "Project status" %}</h2>
-  <p>
-    {% blocktranslate trimmed %}
-      This application is in early development. You can create an account
-      and save projects with your website address and business details.
-      Website analysis and content creation are not available yet.
-    {% endblocktranslate %}
-  </p>
+<section class="section" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="kicker">{% translate "What the studio does" %}</span>
+      <h2 id="features-title">{% translate "From your website to ready marketing, in one place" %}</h2>
+      <p>{% translate "Everything is built from what your website really says. Nothing is invented, and you approve every claim." %}</p>
+    </div>
+    <ul class="feature-grid">
+      <li class="feature">
+        <span class="tag tag-free">{% translate "Free scan" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4"/></svg></span>
+        <h3>{% translate "Website analysis" %}</h3>
+        <p>{% translate "Reads your pages like a customer and Google do, then scores search, mobile, content, trust, sharing and images." %}</p>
+      </li>
+      <li class="feature">
+        <span class="tag">{% translate "Account" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></span>
+        <h3>{% translate "Full AI report" %}</h3>
+        <p>{% translate "A clear written report in English or Kiswahili: summary, strengths, problems and what to fix first. Save it as PDF." %}</p>
+      </li>
+      <li class="feature">
+        <span class="tag">{% translate "Account" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20V8l8-4 8 4v12zM9 20v-6h6v6"/></svg></span>
+        <h3>{% translate "Business profile" %}</h3>
+        <p>{% translate "Your services, prices and contacts gathered in one checked profile that every piece of content uses." %}</p>
+      </li>
+      <li class="feature">
+        <span class="tag">{% translate "Account" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h16M4 12h10M4 18h13"/></svg></span>
+        <h3>{% translate "Marketing scripts" %}</h3>
+        <p>{% translate "Short video and social media scripts for your goal and audience, ready for you to edit and approve." %}</p>
+      </li>
+      <li class="feature">
+        <span class="tag">{% translate "Account" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4"/></svg></span>
+        <h3>{% translate "Posters" %}</h3>
+        <p>{% translate "Clean posters made from your own images and approved text." %}</p>
+      </li>
+      <li class="feature">
+        <span class="tag">{% translate "Account" %}</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg></span>
+        <h3>{% translate "Videos" %}</h3>
+        <p>{% translate "MP4 videos from your approved script and images, ready for WhatsApp, Instagram and TikTok." %}</p>
+      </li>
+    </ul>
+  </div>
 </section>
 
-<section aria-labelledby="plan-heading">
-  <h2 id="plan-heading">{% translate "Planned workflow" %}</h2>
-  <ol class="steps">
-    <li>{% translate "Create a project and enter your website address, or type your business details yourself." %}</li>
-    <li>{% translate "Review what was found on your website and correct anything that is wrong." %}</li>
-    <li>{% translate "Choose your goal, audience, language, and format." %}</li>
-    <li>{% translate "Review and edit the generated script before anything is produced." %}</li>
-    <li>{% translate "Preview and download the finished content." %}</li>
-  </ol>
+<section class="section section-alt" aria-labelledby="plans-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="kicker">{% translate "Free to start" %}</span>
+      <h2 id="plans-title">{% translate "Try it now, unlock everything with a free account" %}</h2>
+      <p>{% translate "The free scan shows you where you stand. An account opens the full studio." %}</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>{% translate "Quick scan" %}</h3>
+        <p class="plan-price">{% translate "Free" %} <small>{% translate "no account" %}</small></p>
+        <p>{% translate "A first look at any website." %}</p>
+        <ul>
+          <li>{% include "includes/check_icon.html" %}<span>{% blocktranslate count counter=guest_pages %}Up to {{ counter }} page read{% plural %}Up to {{ counter }} pages read{% endblocktranslate %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Overall score and six category scores" %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% blocktranslate count counter=guest_findings %}The {{ counter }} most important problem{% plural %}The {{ counter }} most important problems{% endblocktranslate %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% blocktranslate count counter=guest_per_day %}{{ counter }} scan a day{% plural %}{{ counter }} scans a day{% endblocktranslate %}</span></li>
+          <li class="off">{% include "includes/check_icon.html" %}<span>{% translate "Full report, profile and content" %}</span></li>
+        </ul>
+        <a class="button button-secondary button-block" href="#scan-url">{% translate "Scan a website" %}</a>
+      </article>
+      <article class="plan plan-featured">
+        <span class="plan-badge">{% translate "Full studio" %}</span>
+        <h3>{% translate "Free account" %}</h3>
+        <p class="plan-price">{% translate "Free" %} <small>{% translate "with an account" %}</small></p>
+        <p>{% translate "Everything the studio can do for your business." %}</p>
+        <ul>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Full analysis of up to 8 pages" %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Every check, with the pages that prove it" %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Written AI report in English or Kiswahili, as PDF" %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Business profile, scripts, posters and videos" %}</span></li>
+          <li>{% include "includes/check_icon.html" %}<span>{% translate "Projects saved, your free scans moved in" %}</span></li>
+        </ul>
+        {% if user.is_authenticated %}
+          <a class="button button-block" href="{% url 'projects:list' %}">{% translate "Go to my projects" %}</a>
+        {% else %}
+          <a class="button button-block" href="{% url 'signup' %}">{% translate "Create a free account" %}</a>
+        {% endif %}
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="kicker">{% translate "How it works" %}</span>
+      <h2 id="how-title">{% translate "Three steps, minutes not days" %}</h2>
+    </div>
+    <ol class="how-steps">
+      <li><h3>{% translate "Enter your website" %}</h3><p>{% translate "Type your address. The studio reads your public pages safely." %}</p></li>
+      <li><h3>{% translate "Check what was found" %}</h3><p>{% translate "See your score and problems, then correct anything that is wrong." %}</p></li>
+      <li><h3>{% translate "Create and share" %}</h3><p>{% translate "Get the report, scripts, posters and videos, and approve each one." %}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="dark-band cta-band" aria-labelledby="cta-title">
+  <div class="container">
+    <h2 id="cta-title">{% translate "Ready to see your score?" %}</h2>
+    <p>{% translate "A quick scan usually takes under a minute, and it is free." %}</p>
+    <div class="cta-actions">
+      <a class="button button-light button-large" href="#scan-url">{% translate "Scan my website" %}</a>
+      {% if not user.is_authenticated %}<a class="button button-ghost button-large" href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}
+    </div>
+  </div>
 </section>
 {% endblock %}

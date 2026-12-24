@@ -1,0 +1,9 @@
+{% load i18n %}{# score: 0-100 #}
+<div class="score-ring" role="img" aria-label="{% blocktranslate %}Score {{ score }} out of 100{% endblocktranslate %}">
+  <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
+    <circle class="ring-track" cx="60" cy="60" r="52" fill="none" stroke-width="12"/>
+    <circle class="ring-value" cx="60" cy="60" r="52" fill="none" stroke-width="12" stroke-dasharray="{% widthratio score 100 327 %} 327"/>
+  </svg>
+  <div class="score-ring-label" aria-hidden="true"><strong>{{ score }}</strong><span>/100</span></div>
+</div>

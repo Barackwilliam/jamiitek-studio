@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Free scan" %} · {{ scan.start_url }} · JamiiTek AI Studio{% endblock %}
+{% block extra_head %}{% if scan.is_active %}<meta http-equiv="refresh" content="3">{% endif %}<meta name="robots" content="noindex">{% endblock %}
+{% block main_class %}full{% endblock %}
+{% block messages_class %} container{% endblock %}
+
+{% block content %}
+{% url 'scan:detail' scan.pk as scan_path %}
+<div class="container scan-page">
+  <div class="scan-head">
+    <span class="kicker">{% translate "Free quick scan" %}</span>
+    <h1 class="break">{{ scan.start_url }}</h1>
+  </div>
+
+  <div class="scan-layout">
+    <div>
+      {% if scan.is_active %}
+        <section class="panel scan-progress" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2>{% if scan.status == "queued" %}{% translate "Getting ready to read the website" %}{% else %}{% translate "Reading the website" %}{% endif %}</h2>
+          <meter class="progress-meter" min="0" max="{{ scan.max_pages }}" value="{{ scan.pages_attempted }}">{{ scan.pages_attempted }}/{{ scan.max_pages }}</meter>
+          <p class="muted">{% blocktranslate with done=scan.pages_attempted limit=scan.max_pages %}{{ done }} of up to {{ limit }} pages read. This page updates by itself.{% endblocktranslate %}</p>
+          {% if scan.waiting_too_long %}<p class="muted">{% translate "This is taking longer than usual. The studio may be waking up; please keep this page open." %}</p>{% endif %}
+        </section>
+      {% elif scan.status == "failed" %}
+        <section class="panel" role="alert">
+          <h2>{% translate "We could not scan this website" %}</h2>
+          <p>{{ scan.error_message|default:_("The scan failed.") }}</p>
+          <p class="muted">{% translate "Check the address and try again, or try again later." %}</p>
+          <a class="button" href="{% url 'core:home' %}#scan-url">{% translate "Try another address" %}</a>
+        </section>
+      {% elif audit %}
+        <section class="panel" aria-labelledby="score-title">
+          <h2 id="score-title" class="visually-hidden">{% translate "Score" %}</h2>
+          <div class="scan-summary">
+            {% if audit.overall_score is not None %}{% include "includes/score_ring.html" with score=audit.overall_score %}{% endif %}
+            <div class="scan-summary-text">
+              <p class="big">{% if audit.overall_score is None %}{% translate "Not enough was found to score this website." %}{% elif audit.overall_score >= 80 %}{% translate "A strong website, with a few things to improve." %}{% elif audit.overall_score >= 60 %}{% translate "A good base, but some problems may be costing you customers." %}{% else %}{% translate "Important problems are holding this website back." %}{% endif %}</p>
+              <p class="muted">{% blocktranslate count counter=audit.stats.pages_analyzed %}{{ counter }} page read{% plural %}{{ counter }} pages read{% endblocktranslate %} · {% blocktranslate count counter=total_checks %}{{ counter }} check{% plural %}{{ counter }} checks{% endblocktranslate %} · {% blocktranslate count counter=passed %}{{ counter }} passed{% plural %}{{ counter }} passed{% endblocktranslate %}{% if audit.stats.average_load_ms %} · {% blocktranslate with ms=audit.stats.average_load_ms %}server answer {{ ms }} ms{% endblocktranslate %}{% endif %}</p>
+            </div>
+          </div>
+          <ul class="category-list">
+            {% for category in audit.categories %}{% if category.score is not None %}
+              <li><span>{{ category.label }}</span><strong>{{ category.score }}</strong>
+                <meter min="0" max="100" low="50" high="80" optimum="100" value="{{ category.score }}">{{ category.score }}/100</meter></li>
+            {% endif %}{% endfor %}
+          </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="findings-title">
+          <h2 id="findings-title">{% translate "Most important problems" %}</h2>
+          {% if findings %}
+            <ul class="preview-findings">
+              {% for check in findings %}
+                <li class="preview-finding status-{{ check.status }}">
+                  <span class="severity">{% if check.status == "problem" %}{% translate "Problem" %}{% else %}{% translate "Warning" %}{% endif %}</span>
+                  <h3>{{ check.title }}</h3>
+                  <p>{{ check.detail }}</p>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>{% translate "No problems found on the pages we read. A full analysis reads more pages." %}</p>
+          {% endif %}
+        </section>
+
+        <section class="panel locked" aria-labelledby="locked-title">
+          <h2 id="locked-title">{% translate "Full report" %}</h2>
+          <div class="ghost-lines" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="locked-overlay">
+            <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+            <p>{% if locked_findings %}{% blocktranslate count counter=locked_findings %}{{ counter }} more problem, every check and the written AI report are in your free account.{% plural %}{{ counter }} more problems, every check and the written AI report are in your free account.{% endblocktranslate %}{% else %}{% translate "Every check, the pages behind them and the written AI report are in your free account." %}{% endif %}</p>
+            <a class="button" href="{% url 'signup' %}?next={{ scan_path|urlencode }}">{% translate "Unlock the full report" %}</a>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="panel dark-band unlock-card" aria-labelledby="unlock-title">
+      <h2 id="unlock-title">{% translate "Get the full studio, free" %}</h2>
+      <ul>
+        <li>{% include "includes/check_icon.html" %}<span>{% translate "Full analysis of up to 8 pages" %}</span></li>
+        <li>{% include "includes/check_icon.html" %}<span>{% translate "Every check, with the pages that prove it" %}</span></li>
+        <li>{% include "includes/check_icon.html" %}<span>{% translate "Written AI report, saved as PDF" %}</span></li>
+        <li>{% include "includes/check_icon.html" %}<span>{% translate "Business profile, scripts, posters and videos" %}</span></li>
+      </ul>
+      <div class="actions">
+        <a class="button button-light" href="{% url 'signup' %}?next={{ scan_path|urlencode }}">{% translate "Create a free account" %}</a>
+        <a class="button button-ghost" href="{% url 'login' %}?next={{ scan_path|urlencode }}">{% translate "I have an account" %}</a>
+      </div>
+      <p class="muted">{% translate "This scan moves into your account when you sign up or log in." %}</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
