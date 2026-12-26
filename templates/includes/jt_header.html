@@ -13,7 +13,7 @@
       <a href="{% url 'core:home' %}"{% if u == 'home' %} class="is-on" aria-current="page"{% endif %}>AI Studio</a>
       {% if user.is_authenticated %}<a href="{% url 'projects:list' %}"{% if request.path|slice:':10' == '/projects/' %} class="is-on" aria-current="page"{% endif %}>{% translate "My projects" %}</a>{% endif %}
       <a href="https://scan.jamiitek.co.tz/">{% translate "Free web scan" %}</a>
-      <a href="{% url 'core:home' %}#plans">{% translate "Plans" %}</a>
+      <a href="{% url 'core:home' %}#plans">{% translate "How it works" %}</a>
       <a href="https://www.jamiitek.com/service/">{% translate "Services" %}</a>
       <a href="https://www.jamiitek.com/bot/">JamiiBot</a>
       <a href="https://www.jamiitek.com/contact/">{% translate "Contact" %}</a>
