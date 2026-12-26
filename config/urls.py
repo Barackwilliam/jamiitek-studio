@@ -6,6 +6,8 @@ from apps.core.admin_api import admin_summary
 from apps.creative_assets.pitch_api import pitch_poster
 
 urlpatterns = [
+    # /admin/login/ goes straight to the Manage sign-in form (?akiba=1 = local form).
+    path("admin/login/", manage_sso.admin_login, name="admin-login-sso"),
     path("admin/", admin.site.urls),
     # Admin sign-in with the JamiiTek Manage account (apps/accounts/manage_sso.py).
     path("sso/manage/", manage_sso.start, name="manage-sso"),
