@@ -43,3 +43,27 @@ class PitchPosterApiTests(TestCase):
 
     def test_get_not_allowed(self):
         self.assertEqual(self.client.get(self.url, HTTP_X_PITCH_KEY=KEY).status_code, 405)
+
+
+@override_settings(PITCH_API_KEY=KEY)
+class PremiumPitchPosterTests(TestCase):
+    def post(self, body):
+        return self.client.post(reverse("pitch-poster"), data=json.dumps(body),
+                                content_type="application/json", HTTP_X_PITCH_KEY=KEY)
+
+    def test_renders_premium_poster(self):
+        from io import BytesIO
+        from PIL import Image
+        resp = self.post({"template": "pitch", "business_name": "Liary's Bar And Guest House",
+                          "category_label": "Nyumba ya wageni", "city": "Mbeya",
+                          "phone": "0718 078 846", "brand_color": "#0369A1"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "image/jpeg")
+        self.assertEqual(Image.open(BytesIO(resp.content)).size, (1080, 1350))
+
+    def test_long_name_and_no_phone_still_render(self):
+        resp = self.post({"template": "pitch", "business_name": "A " * 60, "brand_color": "bad"})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_needs_business_name(self):
+        self.assertEqual(self.post({"template": "pitch"}).status_code, 400)
