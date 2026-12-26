@@ -48,6 +48,25 @@ def _by(qs, field):
     return dict(qs.values_list(field).annotate(n=Count("id")))
 
 
+def _analysis(a):
+    # A free guest scan (DEC-027) has no project until the visitor signs up.
+    project = a.project
+    return {
+        "id": a.pk,
+        "guest": project is None,
+        "project": project.name if project else "",
+        "business_name": project.business_name if project else "",
+        "owner": project.owner.get_username() if project else "",
+        "url": a.start_url,
+        "status": a.status,
+        "pages": a.pages_succeeded,
+        "score": _score(a),
+        "report_status": a.report.status if hasattr(a, "report") else None,
+        "created_at": _iso(a.created_at),
+        "finished_at": _iso(a.finished_at),
+    }
+
+
 def _score(analysis):
     report = getattr(analysis, "report", None)
     if report is None:
@@ -94,6 +113,9 @@ def admin_summary(request):
             "analyses": WebsiteAnalysis.objects.count(),
             "analyses_7d": WebsiteAnalysis.objects.filter(created_at__gte=week).count(),
             "analyses_by_status": _by(WebsiteAnalysis.objects, "status"),
+            "guest_scans": WebsiteAnalysis.objects.filter(project__isnull=True).count(),
+            "guest_scans_7d": WebsiteAnalysis.objects.filter(
+                project__isnull=True, created_at__gte=week).count(),
             "reports": WebsiteReport.objects.count(),
             "reports_by_status": _by(WebsiteReport.objects, "status"),
             "ai_jobs_7d": GenerationJob.objects.filter(created_at__gte=week).count(),
@@ -115,17 +137,5 @@ def admin_summary(request):
             "projects": u.n_projects,
             "last_project_at": _iso(u.last_project),
         } for u in users],
-        "recent_analyses": [{
-            "id": a.pk,
-            "project": a.project.name,
-            "business_name": a.project.business_name,
-            "owner": a.project.owner.get_username(),
-            "url": a.start_url,
-            "status": a.status,
-            "pages": a.pages_succeeded,
-            "score": _score(a),
-            "report_status": a.report.status if hasattr(a, "report") else None,
-            "created_at": _iso(a.created_at),
-            "finished_at": _iso(a.finished_at),
-        } for a in analyses],
+        "recent_analyses": [_analysis(a) for a in analyses],
     })
