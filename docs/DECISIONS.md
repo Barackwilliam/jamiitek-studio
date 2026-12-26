@@ -602,3 +602,11 @@ Decisions should remain stable enough to support consistent development but flex
 
 ### DEC-030: Slim footer instead of the jamiitek.com footer (Dec 24, 2026)
 - The owner asked to remove the jamiitek.com footer from studio. It is replaced by one line: © year, a link to www.jamiitek.com, "AI Studio". `static/jt/jt-footer.css` and `templates/includes/jt_footer.html` are gone; header and sidebar stay as in DEC-029. The menus' "Free web scan" now opens LeadScout at https://scan.jamiitek.co.tz/.
+
+### DEC-031: Studio Gets Its Own Purple Look and a Content-First Home Page
+
+- Date: 2026-12-26
+- The owner said scan.jamiitek.co.tz and studio.jamiitek.co.tz looked the same though their jobs differ, and asked for less long text.
+- Studio is now deep purple with a violet accent (`static/css/studio-theme.css`, loaded after `main.css` on every page). Scan is white and orange. JamiiTek Manage already shows scan orange and studio purple.
+- The home page leads with what the studio makes: posters, reel videos and captions (an example gallery with an invented business), one website box ("Create my content", same `/scan/` start as before) and three one-line steps. The score ring, feature cards and plan table are gone; a line sends people who only want a score to JamiiTek Scan.
+- Header layout from DEC-029 stays; only its colours change. The header link "Plans" is now "How it works".

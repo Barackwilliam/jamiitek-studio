@@ -18,7 +18,7 @@ class HomePageTests(TestCase):
 
         self.assertNotContains(response, "not available yet")
         self.assertContains(response, 'action="/scan/"')
-        self.assertContains(response, "Up to 3 pages read")
+        self.assertContains(response, "Create my content")
 
     def test_public_pages_make_no_database_queries(self):
         # Keeps the pages a visitor opens first fast (DEC-027).
@@ -40,7 +40,8 @@ class HomePageTests(TestCase):
     def test_menus_send_the_free_scan_to_leadscout(self):
         response = self.client.get(reverse("core:home"))
 
-        self.assertContains(response, 'href="https://scan.jamiitek.co.tz/"', count=2)
+        # Header, sidebar and the home page's "Only need a website score?" line.
+        self.assertContains(response, 'href="https://scan.jamiitek.co.tz/"', count=3)
         self.assertContains(response, 'href="https://studio.jamiitek.co.tz/"')
 
     def test_footer_is_one_slim_line(self):
