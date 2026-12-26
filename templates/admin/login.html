@@ -1,0 +1,16 @@
+{% extends "admin/login.html" %}
+{% comment %}
+Admin sign-in with the JamiiTek Manage account (apps/accounts/manage_sso.py).
+The button shows only when MANAGE_SSO_SECRET is set; the password form below stays
+as a fallback. Visitor sign-in (/accounts/login/) does not use this template.
+{% endcomment %}
+{% block content %}
+{% if manage_sso_link %}
+<div class="submit-row manage-sso">
+  <a class="button default" href="{{ manage_sso_link }}" id="manage-sso">Ingia kwa akaunti ya Manage</a>
+  <p class="help">Username, password na 2FA zile zile za JamiiTek Manage.</p>
+</div>
+<p class="help">Au tumia password ya hapa (akiba):</p>
+{% endif %}
+{{ block.super }}
+{% endblock %}
