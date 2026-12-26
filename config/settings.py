@@ -121,6 +121,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.accounts.manage_sso.context",
             ],
         },
     },
@@ -306,6 +307,15 @@ JAMIITEK_ADMIN_KEY = os.environ.get("JAMIITEK_ADMIN_KEY", "").strip()
 # Shared secret for LeadScout's sample posters (apps/creative_assets/pitch_api.py).
 # Same value as STUDIO_PITCH_KEY on LeadScout. Empty = the endpoint answers 404.
 PITCH_API_KEY = os.environ.get("PITCH_API_KEY", "").strip()
+
+# Admin sign-in with the JamiiTek Manage account (apps/accounts/manage_sso.py).
+# A different secret from JAMIITEK_ADMIN_KEY; the same value goes in JamiiTek as
+# STUDIO_SSO_SECRET. Empty = no button, and /sso/manage/ answers 404. Visitor
+# accounts (/accounts/login/) are not affected.
+MANAGE_SSO_SECRET = os.environ.get("MANAGE_SSO_SECRET", "").strip()
+MANAGE_SSO_URL = os.environ.get(
+    "MANAGE_SSO_URL", "https://www.jamiitek.com/manage/sso/studio/").strip()
+MANAGE_SSO_AUDIENCE = "studio"
 
 AI_TEXT_PROVIDER_NAME = os.environ.get("AI_TEXT_PROVIDER_NAME", "").strip() or "AI service"
 AI_TEXT_BASE_URL = os.environ.get("AI_TEXT_BASE_URL", "").strip()

@@ -1,11 +1,15 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.accounts import manage_sso
 from apps.core.admin_api import admin_summary
 from apps.creative_assets.pitch_api import pitch_poster
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Admin sign-in with the JamiiTek Manage account (apps/accounts/manage_sso.py).
+    path("sso/manage/", manage_sso.start, name="manage-sso"),
+    path("sso/manage/callback/", manage_sso.callback, name="manage-sso-callback"),
     # Read-only admin data for JamiiTek Manage (X-Admin-Key header).
     path("api/admin/summary/", admin_summary, name="admin-summary"),
     # Sample posters for LeadScout pitches (X-Pitch-Key header).
