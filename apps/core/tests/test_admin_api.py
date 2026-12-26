@@ -20,6 +20,9 @@ class AdminSummaryTests(TestCase):
                                      audit={"overall_score": 82})
         WebsiteAnalysis.objects.create(project=Project.objects.create(owner=user, name="Bila ripoti"),
                                        start_url="https://two.example")
+        # Free guest scan (DEC-027): no project until the visitor signs up.
+        WebsiteAnalysis.objects.create(project=None, start_url="https://guest.example",
+                                       guest_token_hash="a" * 64)
 
     def test_missing_or_wrong_key_is_refused(self):
         self.assertEqual(self.client.get(self.url).status_code, 403)
@@ -36,11 +39,15 @@ class AdminSummaryTests(TestCase):
         self.assertEqual(data["service"], "studio")
         self.assertEqual(data["stats"]["users"], 1)
         self.assertEqual(data["stats"]["projects"], 2)
-        self.assertEqual(data["stats"]["analyses"], 2)
+        self.assertEqual(data["stats"]["analyses"], 3)
+        self.assertEqual(data["stats"]["guest_scans"], 1)
         self.assertEqual(data["recent_users"][0]["projects"], 2)
         scores = {a["url"]: a["score"] for a in data["recent_analyses"]}
         self.assertEqual(scores["https://duka.example"], 82)
         self.assertIsNone(scores["https://two.example"])
+        guest = next(a for a in data["recent_analyses"] if a["url"] == "https://guest.example")
+        self.assertTrue(guest["guest"])
+        self.assertEqual(guest["owner"], "")
         self.assertNotIn("password", r.content.decode())
 
     def test_is_read_only(self):
