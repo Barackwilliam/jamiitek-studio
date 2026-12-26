@@ -303,6 +303,10 @@ SESSION_COOKIE_HTTPONLY = True
 # (apps/core/admin_api.py). Empty = the endpoint answers 404.
 JAMIITEK_ADMIN_KEY = os.environ.get("JAMIITEK_ADMIN_KEY", "").strip()
 
+# Shared secret for LeadScout's sample posters (apps/creative_assets/pitch_api.py).
+# Same value as STUDIO_PITCH_KEY on LeadScout. Empty = the endpoint answers 404.
+PITCH_API_KEY = os.environ.get("PITCH_API_KEY", "").strip()
+
 AI_TEXT_PROVIDER_NAME = os.environ.get("AI_TEXT_PROVIDER_NAME", "").strip() or "AI service"
 AI_TEXT_BASE_URL = os.environ.get("AI_TEXT_BASE_URL", "").strip()
 AI_TEXT_API_KEY = os.environ.get("AI_TEXT_API_KEY", "").strip()
