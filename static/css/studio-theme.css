@@ -23,13 +23,12 @@
 .site-foot a { color: #c4b5fd; }
 
 /* Header: same JamiiTek layout, purple colours */
-.hdr, .side, .scrim { --gold: #a78bfa; --amber: #c4b5fd; --sun: #7c3aed; --grad: var(--gradient); }
+.hdr { --gold: #a78bfa; --amber: #c4b5fd; --sun: #7c3aed; --grad: var(--gradient); }
 .hdr { background: linear-gradient(180deg, rgba(30, 17, 71, 0.95), rgba(36, 18, 84, 0.93)); }
-.hdr .brand em, .side .brand em { color: #c4b5fd; }
+.hdr .brand em { color: #c4b5fd; }
 .hdr .studio-tag { color: #fff; background: #7c3aed; }
-.hdr .btn--gold, .side .btn--gold, .hdr .btn--gold:hover, .side .btn--gold:hover { color: #fff; box-shadow: 0 10px 26px -12px rgba(124, 58, 237, 0.8); }
-.side { background: #1a0f3d; }
-.side nav a span { color: #c4b5fd; }
+.hdr .btn--gold, .hdr .btn--gold:hover { color: #fff; box-shadow: 0 10px 26px -12px rgba(124, 58, 237, 0.8); }
+/* The phone menu (.side) keeps jamiitek.com's navy and gold, same on scan and studio (owner's ask, Dec 27). */
 
 /* ---------- Home page ---------- */
 .st-hero {
