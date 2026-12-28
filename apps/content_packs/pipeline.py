@@ -22,6 +22,7 @@ from apps.creative_assets.models import Asset, ImageImportJob, Poster
 from apps.creative_assets.designs import render_designed_poster
 from apps.creative_assets.posters import HEX_COLOR
 from apps.marketing_content.models import ContentDraft, MarketingBrief
+from apps.marketing_content.validation import find_unsupported_claims
 from apps.media_production.ffmpeg import tools_available
 from apps.media_production.jobs import RenderAlreadyRunning, build_plan, check_plan, request_render
 from apps.media_production.models import VideoRender
@@ -251,10 +252,36 @@ def _stage_posters(pack):
         poster = Poster(project=project, script=pack.script, background=photo, logo=logo, format=fmt,
                         headline=text["headline"][:120], subtext=(text.get("subtext") or "")[:200],
                         call_to_action=(text.get("call_to_action") or "")[:80], brand_color=color,
-                        width=width, height=height, flags=text.get("flags", []))
+                        layout=layout, width=width, height=height, flags=text.get("flags", []))
         poster.file.save("poster.jpg", ContentFile(content), save=False)
         poster.save()
         pack.posters.add(poster)
+
+
+LAYOUT_FOR_FORMAT = {fmt: layout for layout, fmt in POSTER_DESIGNS}
+
+
+def redraw_poster(pack, poster):
+    """Draw `poster` again from its (edited) fields and replace its file (DEC-035)."""
+    layout = poster.layout or LAYOUT_FOR_FORMAT.get(poster.format, "spotlight")
+    width, height = Poster.SIZES[poster.format]
+    content = render_designed_poster(
+        layout, (width, height), headline=poster.headline, subtext=poster.subtext,
+        cta=poster.call_to_action, brand_color=poster.brand_color, name=business_name(pack),
+        photo_bytes=_read(poster.background.file) if poster.background else None,
+        logo_bytes=_read(poster.logo.file) if poster.logo else None, chips=_chips(pack),
+    )
+    old = poster.file.name
+    poster.layout, poster.width, poster.height = layout, width, height
+    poster.flags = find_unsupported_claims(
+        [(key, getattr(poster, field)) for key, field in
+         (("headline", "headline"), ("subtext", "subtext"), ("call_to_action", "call_to_action"))
+         if getattr(poster, field)], pack.facts)
+    poster.file.save("poster.jpg", ContentFile(content), save=False)
+    poster.save()
+    if old and old != poster.file.name:
+        poster.file.storage.delete(old)
+    return poster
 
 
 def _stage_video(pack):

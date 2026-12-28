@@ -639,3 +639,13 @@ Decisions should remain stable enough to support consistent development but flex
 - Pack page: a navy hero with Download all (one ZIP: posters, video, posts.txt) and Make a new set, posters in a three-size grid with their use, the video inside a phone frame, and the posts as social-style cards with copy buttons. Progress shows a ring and the steps. The start form is a navy panel listing the three outputs, with segmented language choice and one consent box. Styles live in `static/css/pack.css` (no inline styles, per the CSP).
 - Header: for signed-in users the "How it works" link is hidden (it points to the home page section), so the "New project" button is no longer cut off at laptop widths.
 - No new service or cost (DEC-016).
+
+### DEC-035: Owners Edit Pack Posters Themselves
+
+- Date: 2026-12-28
+- The owner asked that people can edit the posters themselves.
+- Each poster on the pack page has an Edit button (the poster picture links there too). The editor page shows the poster beside a form: headline, supporting text and button text (same length limits as the AI texts), design (spotlight, split, story, with small drawings of each), size (feed 4:5, square, Status 9:16), colour, and photo (any photo in the project library, no photo, or a new upload). "Save and redraw" draws the poster again on the server with the same engine as the pack (DEC-034) and replaces the file; the old file is deleted.
+- An uploaded photo needs its own rights box, like the library upload, and is added to the project library.
+- After every edit the unsupported-claim check runs again against the pack's facts, so a typed price or promise the website does not show is flagged "Check text".
+- `Poster` gains `layout` (the design used; blank for the classic template) and `updated_at`, which is added to poster links so browsers show the new picture at once.
+- Only the project owner can open the editor, and only for posters of that pack.

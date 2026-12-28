@@ -531,6 +531,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `creative_assets/tests/test_designs.py` (every layout at every size, with and without photo, bad photo and odd colours), a designed-style FFmpeg render in `media_production/tests/test_render.py`, and the ZIP download (contents and owner-only) in the full pack test. Full suite with `DJANGO_DEBUG=true`: 452 tests OK, 3 skipped; `makemigrations --check` clean.
 - Manual: full pack run on the fixture site; posters and video frames checked by eye; project page and pack page checked in a real Chromium (Qt WebEngine) at 1280 and 390 pixels wide.
 
+### 4.17 Verification record: Poster editor (DEC-035)
+
+- Date: 2026-12-28. Branch `claude/studio-poster-editor`.
+- New: `content_packs` view `poster_edit`, `PackPosterForm`, `pipeline.redraw_poster`, template `content_packs/poster_edit.html`, editor styles in `pack.css`, migration `creative_assets/0003`.
+- Tests: `apps/content_packs/tests/test_poster_edit.py` (redraw with new words, design, size and colour; old file removed; claim flag; upload needs rights; bad input refused; owner-only; posters of other packs refused). Full suite with `DJANGO_DEBUG=true`: 459 tests OK, 3 skipped.
+- Manual: editor checked in a real Chromium at 1280 and 390 pixels wide. CSS avoids `aspect-ratio` and `:has()` so older phone browsers show the design choices and photo picks.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

@@ -60,11 +60,12 @@
     <div class="pk-posters">
       {% for poster in posters %}
         <figure class="pk-poster">
-          <a href="{{ poster.file_url }}"><img src="{{ poster.file_url }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
+          <a href="{% url 'content_packs:poster_edit' project.pk pack.pk poster.pk %}"><img src="{{ poster.file_url }}?v={{ poster.updated_at|date:'U' }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
           <figcaption>
             <span>{{ poster.size_label }}</span>
             {% if poster.flags %}<span class="pk-flag">{% translate "Check text" %}</span>{% endif %}
-            <a class="button button-small" href="{{ poster.file_url }}" download>{% translate "Download" %}</a>
+            <a class="button button-small button-secondary pk-edit" href="{% url 'content_packs:poster_edit' project.pk pack.pk poster.pk %}">{% translate "Edit" %}</a>
+            <a class="button button-small" href="{{ poster.file_url }}?v={{ poster.updated_at|date:'U' }}" download>{% translate "Download" %}</a>
           </figcaption>
         </figure>
       {% endfor %}

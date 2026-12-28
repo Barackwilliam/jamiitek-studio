@@ -138,12 +138,15 @@ class Poster(models.Model):
     subtext = models.CharField(max_length=200, blank=True)
     call_to_action = models.CharField(max_length=80, blank=True)
     brand_color = models.CharField(max_length=7, default="#0b6e4f")
+    # Designed layout from creative_assets.designs (DEC-034); blank for the classic poster template.
+    layout = models.CharField(max_length=20, blank=True)
     file = models.FileField(upload_to=poster_upload_to, max_length=300)
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     # Possible unsupported claims in the poster text (see marketing_content.validation).
     flags = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
