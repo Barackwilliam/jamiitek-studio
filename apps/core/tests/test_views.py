@@ -20,6 +20,19 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'action="/scan/"')
         self.assertContains(response, "Create my content")
 
+    def test_pages_use_jamiitek_colours(self):
+        # DEC-032: studio uses JamiiTek's navy and gold, not purple.
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, '<meta name="theme-color" content="#0A2245">')
+
+    def test_studio_theme_does_not_force_white_text_on_every_button(self):
+        # A forced white colour made the white "Create a free account" button unreadable.
+        from django.contrib.staticfiles import finders
+        with open(finders.find("css/studio-theme.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertNotIn(".button, .button:hover", css)
+        self.assertNotIn("#7c3aed", css.lower())
+
     def test_public_pages_make_no_database_queries(self):
         # Keeps the pages a visitor opens first fast (DEC-027).
         for name in ("core:home", "login", "signup"):

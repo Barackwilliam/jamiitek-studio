@@ -1,106 +1,88 @@
-/* Studio identity: deep purple with a violet accent (DEC-031).
-   Loaded after main.css so it re-colours the whole studio; the scan site
-   (scan.jamiitek.co.tz) is white and orange, so the two never look alike. */
-:root {
-  --gradient: linear-gradient(100deg, #a78bfa 0%, #8b5cf6 45%, #6d28d9 100%);
-  --gold: #8b5cf6;
-  --gold-text: #ffffff;
-  --accent: #6d28d9;
-  --accent-strong: #5b21b6;
-  --accent-soft: #f1ebff;
-  --focus: #7c3aed;
-  --ink: #1e1147;
-  --ink-2: #140a33;
-  --ink-text: #f1ecff;
-  --ink-muted: #c4b8ec;
-  --navy-gradient: linear-gradient(135deg, #4c1d95 0%, #2e1065 55%, #1e1147 100%);
-}
-.button, .button:hover { color: #fff; }
-.button { box-shadow: 0 10px 26px -12px rgba(109, 40, 217, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-.button:hover { box-shadow: 0 16px 36px -12px rgba(109, 40, 217, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
-.gradient-text { background: linear-gradient(90deg, #c4b5fd, #a78bfa); -webkit-background-clip: text; background-clip: text; }
-.site-foot { background: #140a33; }
-.site-foot a { color: #c4b5fd; }
-
-/* Header: same JamiiTek layout, purple colours */
-.hdr { --gold: #a78bfa; --amber: #c4b5fd; --sun: #7c3aed; --grad: var(--gradient); }
-.hdr { background: linear-gradient(180deg, rgba(30, 17, 71, 0.95), rgba(36, 18, 84, 0.93)); }
-.hdr .brand em { color: #c4b5fd; }
-.hdr .studio-tag { color: #fff; background: #7c3aed; }
-.hdr .btn--gold, .hdr .btn--gold:hover { color: #fff; box-shadow: 0 10px 26px -12px rgba(124, 58, 237, 0.8); }
-/* The phone menu (.side) keeps jamiitek.com's navy and gold, same on scan and studio (owner's ask, Dec 27). */
+/* Studio look: JamiiTek's own colours, as on www.jamiitek.com (DEC-032).
+   Navy header and text, light blue grid background, gold-to-orange
+   buttons with dark text. main.css and jt/jt-nav.css already hold the
+   JamiiTek palette, so this file no longer re-colours them; it only styles
+   the studio home page. Studio and scan now share the brand colours and
+   differ by what they show: studio leads with posters, videos and captions. */
 
 /* ---------- Home page ---------- */
 .st-hero {
   position: relative;
   overflow: hidden;
-  color: var(--ink-text);
-  padding: 7.5rem 0 4rem;
+  color: #0b1730;
+  padding: 7.5rem 0 4.5rem;
   background:
-    radial-gradient(42rem 26rem at 90% -10%, rgba(139, 92, 246, 0.45), transparent 62%),
-    radial-gradient(30rem 22rem at -10% 110%, rgba(236, 72, 153, 0.16), transparent 60%),
-    linear-gradient(180deg, #1e1147 0%, #140a33 100%);
+    radial-gradient(38rem 24rem at -5% -10%, rgba(255, 182, 39, 0.20), transparent 62%),
+    radial-gradient(44rem 30rem at 105% 0%, rgba(27, 76, 140, 0.16), transparent 62%),
+    linear-gradient(rgba(27, 76, 140, 0.07) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(27, 76, 140, 0.07) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(180deg, #f1f6fd 0%, #e6effb 100%);
 }
 .st-hero__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
-.st-kicker { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; font: 600 0.8rem/1 var(--font-body);
-  color: #ddd6fe; padding: 0.4rem 0.75rem; border-radius: 999px; background: rgba(139, 92, 246, 0.16);
-  border: 1px solid rgba(167, 139, 250, 0.35); }
-.st-kicker span { width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; }
-.st-hero h1 { margin: 1rem 0 0; color: #fff; font: 800 clamp(2.2rem, 5.4vw, 3.5rem)/1.06 var(--font-head); letter-spacing: -0.04em; }
-.st-hero h1 em { font-style: normal; color: #c4b5fd; }
-.st-lede { margin: 1rem 0 0; max-width: 34ch; color: var(--ink-muted); font-size: 1.1rem; line-height: 1.55; }
+.st-kicker { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; font: 600 0.82rem/1 var(--font-body);
+  color: #0b1730; padding: 0.45rem 0.8rem; border-radius: 999px; background: #fff;
+  border: 1px solid #ccd8eb; box-shadow: 0 6px 18px -12px rgba(11, 23, 48, 0.35); }
+.st-kicker span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.2); }
+.st-hero h1 { margin: 1rem 0 0; color: #0b1730; font: 800 clamp(2.2rem, 5.4vw, 3.6rem)/1.05 var(--font-head); letter-spacing: -0.045em; }
+.st-hero h1 em { font-style: normal; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.st-lede { margin: 1rem 0 0; max-width: 36ch; color: #5a667e; font-size: 1.12rem; line-height: 1.6; }
 .st-form { display: flex; gap: 0.4rem; max-width: 34rem; margin-top: 1.75rem; padding: 0.4rem;
-  border-radius: 16px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(196, 181, 253, 0.28); }
-.st-form:focus-within { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.25); }
-.st-form input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff;
+  border-radius: 16px; background: #fff; border: 1px solid #ccd8eb;
+  box-shadow: 0 1px 2px rgba(11, 23, 48, 0.05), 0 18px 40px -22px rgba(11, 23, 48, 0.35); }
+.st-form:focus-within { border-color: #1b4c8c; box-shadow: 0 0 0 4px rgba(27, 76, 140, 0.14), 0 18px 40px -22px rgba(11, 23, 48, 0.35); }
+.st-form input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #0b1730;
   font: 400 1.03rem/1.2 var(--font-body); padding: 0.8rem 0.75rem; }
-.st-form input::placeholder { color: #9d8fd0; }
-.st-btn { flex: none; border: 0; cursor: pointer; border-radius: 12px; padding: 0.85rem 1.3rem; color: #fff;
-  font: 700 0.98rem/1 var(--font-head); background: #7c3aed; transition: background 0.2s, transform 0.2s; }
-.st-btn:hover { background: #6d28d9; transform: translateY(-1px); }
-.st-btn:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 2px; }
+.st-form input::placeholder { color: #8a96ad; }
+.st-btn { flex: none; border: 0; cursor: pointer; border-radius: 12px; padding: 0.85rem 1.3rem; color: #2a1702;
+  font: 700 0.98rem/1 var(--font-head); background: var(--gradient);
+  box-shadow: 0 10px 26px -12px rgba(245, 140, 35, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s, box-shadow 0.2s; }
+.st-btn:hover { transform: translateY(-1px); box-shadow: 0 16px 34px -12px rgba(255, 122, 61, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.st-btn:focus-visible { outline: 3px solid #1b4c8c; outline-offset: 2px; }
 .st-error { max-width: 34rem; }
-.st-note { margin: 0.8rem 0 0; font-size: 0.86rem; color: #a99bd8; }
-.st-note a { color: #ddd6fe; font-weight: 600; }
+.st-note { margin: 0.8rem 0 0; font-size: 0.88rem; color: #5a667e; }
+.st-note a { color: #1b4c8c; font-weight: 600; }
 
 .st-gallery { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto; gap: 0.9rem; }
 .st-tile { position: relative; margin: 0; border-radius: 18px; padding: 1rem; overflow: hidden;
-  border: 1px solid rgba(196, 181, 253, 0.18); background: rgba(255, 255, 255, 0.05); }
+  border: 1px solid #ccd8eb; background: #fff;
+  box-shadow: 0 1px 2px rgba(11, 23, 48, 0.05), 0 18px 40px -24px rgba(11, 23, 48, 0.4); }
 .st-chip { display: inline-block; font: 700 0.68rem/1 var(--font-body); letter-spacing: 0.05em; text-transform: uppercase;
-  color: #ddd6fe; padding: 0.35rem 0.55rem; border-radius: 999px; background: rgba(0, 0, 0, 0.25); }
+  color: #1b4c8c; padding: 0.38rem 0.6rem; border-radius: 999px; background: #e6effb; }
 .st-poster { grid-row: span 2; min-height: 21rem; display: flex; flex-direction: column; justify-content: space-between;
-  background: linear-gradient(160deg, #7c3aed 0%, #4c1d95 55%, #2e1065 100%); border-color: rgba(196, 181, 253, 0.35); }
+  background: linear-gradient(160deg, #1b4c8c 0%, #123563 50%, #0a2245 100%); border-color: #123563; }
 .st-poster__art { position: absolute; inset: 0; pointer-events: none; }
 .st-poster__art i { position: absolute; border-radius: 50%; }
-.st-poster__art i:nth-child(1) { width: 11rem; height: 11rem; right: -2.5rem; top: 2.5rem; background: rgba(251, 191, 36, 0.9); }
-.st-poster__art i:nth-child(2) { width: 6rem; height: 6rem; right: 5rem; top: 8.5rem; background: rgba(236, 72, 153, 0.75); }
-.st-poster__art i:nth-child(3) { width: 2.6rem; height: 2.6rem; right: 1.2rem; top: 1.2rem; background: rgba(255, 255, 255, 0.85); }
-.st-poster .st-chip { position: relative; align-self: flex-start; }
+.st-poster__art i:nth-child(1) { width: 11rem; height: 11rem; right: -2.5rem; top: 2.5rem; background: linear-gradient(135deg, #ffb627, #ff7a3d); opacity: 0.95; }
+.st-poster__art i:nth-child(2) { width: 6rem; height: 6rem; right: 5rem; top: 8.5rem; background: rgba(156, 195, 255, 0.55); }
+.st-poster__art i:nth-child(3) { width: 2.6rem; height: 2.6rem; right: 1.2rem; top: 1.2rem; background: rgba(255, 255, 255, 0.9); }
+.st-poster .st-chip { position: relative; align-self: flex-start; color: #ffc456; background: rgba(255, 255, 255, 0.1); }
 .st-poster figcaption { position: relative; display: grid; gap: 0.2rem; }
 .st-poster strong { color: #fff; font: 800 1.35rem/1.1 var(--font-head); letter-spacing: -0.03em; }
-.st-poster span { color: #ede9fe; font-size: 0.88rem; }
-.st-poster b { margin-top: 0.5rem; justify-self: start; color: #2e1065; background: #fff; font: 700 0.8rem/1 var(--font-body);
+.st-poster span { color: #d9e5f6; font-size: 0.88rem; }
+.st-poster b { margin-top: 0.5rem; justify-self: start; color: #2a1702; background: var(--gradient); font: 700 0.8rem/1 var(--font-body);
   padding: 0.45rem 0.7rem; border-radius: 999px; }
 .st-video .st-chip, .st-caption .st-chip { align-self: flex-start; }
 .st-video { display: flex; flex-direction: column; justify-content: space-between; min-height: 10rem;
-  background: linear-gradient(140deg, rgba(236, 72, 153, 0.35), rgba(124, 58, 237, 0.35)); }
+  background: linear-gradient(140deg, #ffffff 0%, #eef4fc 100%); }
 .st-play { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
-  width: 3rem; height: 3rem; border-radius: 50%; background: #fff; color: #6d28d9; }
+  width: 3rem; height: 3rem; border-radius: 50%; background: var(--gradient); color: #2a1702;
+  box-shadow: 0 10px 22px -10px rgba(245, 140, 35, 0.8); }
 .st-play svg { width: 1.3rem; height: 1.3rem; margin-left: 2px; }
 .st-video figcaption { display: grid; }
-.st-video strong { color: #fff; font: 800 1.2rem/1 var(--font-head); }
-.st-video span { color: #ddd6fe; font-size: 0.8rem; margin-top: 0.25rem; }
-.st-caption p { margin: 0.7rem 0 0; color: #f5f3ff; font-size: 0.88rem; line-height: 1.45; }
-.st-tags { display: block; margin-top: 0.5rem; color: #c4b5fd; font-size: 0.8rem; font-weight: 600; }
+.st-video strong { color: #0b1730; font: 800 1.2rem/1 var(--font-head); }
+.st-video span { color: #5a667e; font-size: 0.8rem; margin-top: 0.25rem; }
+.st-caption p { margin: 0.7rem 0 0; color: #0b1730; font-size: 0.88rem; line-height: 1.45; }
+.st-tags { display: block; margin-top: 0.5rem; color: #1b4c8c; font-size: 0.8rem; font-weight: 600; }
 
 .st-band { padding: 2.5rem 0 3rem; background: #fff; }
 .st-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
 .st-steps li { display: flex; align-items: center; gap: 0.75rem; padding: 0.95rem 1rem; border-radius: 14px;
-  border: 1px solid #ebe5fb; color: #2a2150; font-size: 0.95rem; }
+  border: 1px solid #ccd8eb; background: #f7faff; color: #0b1730; font-size: 0.95rem; }
 .st-steps b { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 10px;
-  background: #f1ebff; color: #6d28d9; font: 800 0.9rem/1 var(--font-head); }
-.st-cross { margin: 1.5rem 0 0; text-align: center; color: #6b6488; font-size: 0.92rem; }
-.st-cross a { color: #ea580c; font-weight: 700; text-decoration: none; }
+  background: var(--gradient); color: #2a1702; font: 800 0.9rem/1 var(--font-head); }
+.st-cross { margin: 1.5rem 0 0; text-align: center; color: #5a667e; font-size: 0.92rem; }
+.st-cross a { color: #c2410c; font-weight: 700; text-decoration: none; }
 .st-cross a:hover { text-decoration: underline; }
 
 @media (max-width: 900px) {
@@ -114,12 +96,5 @@
   .st-poster { min-height: 17rem; }
   .st-poster__art i:nth-child(1) { width: 8rem; height: 8rem; }
   .st-poster__art i:nth-child(2) { right: 3rem; top: 7rem; width: 4.5rem; height: 4.5rem; }
-}
-@media (prefers-color-scheme: dark) {
-  .st-band { background: #140a33; }
-  .st-steps li { border-color: #2e1f63; color: #e9e3ff; }
-  .st-steps b { background: #2e1f63; color: #c4b5fd; }
-  .st-cross { color: #b8acdf; }
-  .st-cross a { color: #fb923c; }
 }
 .hdr .nav a, .hdr .hdr__portal { white-space: nowrap; }

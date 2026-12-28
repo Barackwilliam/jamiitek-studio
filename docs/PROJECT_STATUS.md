@@ -509,6 +509,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 
 **Verified locally:** the full test suite passes with `DJANGO_DEBUG=true`, including new tests for email sign-up, duplicate email, password rules, email log-in and the page no longer showing Django's default help text.
 
+### 4.14 Verification record: JamiiTek colours for the studio (DEC-032)
+
+- Date: 2026-12-28. Branch `claude/studio-jamiitek-look`.
+- `studio-theme.css` rewritten (purple overrides removed, light grid hero); `theme-color` navy.
+- Tests: full suite with `DJANGO_DEBUG=true`, new checks in `apps/core/tests/test_views.py` (navy theme colour, no forced white text on buttons).
+- Visual check: pages rendered locally with WeasyPrint (no real browser was available in the session), so gradients, shadows and the gradient headline text were only checked after deploy.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:
