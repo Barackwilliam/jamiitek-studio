@@ -9,7 +9,7 @@ import json
 
 from apps.marketing_content.prompts import LANGUAGE_NAMES, SYSTEM_PROMPT  # noqa: F401  (SYSTEM_PROMPT is used as prompts.SYSTEM_PROMPT)
 
-PROMPT_VERSION = "2026-12-28.1"
+PROMPT_VERSION = "2026-12-28.2"
 
 
 def facts_block(facts):
@@ -26,7 +26,7 @@ def pack_prompt(facts, language):
 FACTS:
 {facts_block(facts)}
 
-Write everything in {lang}. Sound like a confident, friendly local business, never like a robot.
+Write everything in {lang}, even where FACTS are in another language: put service and product names into natural {lang}, and keep only the business name, brand names, phone numbers, emails and addresses exactly as they are. Sound like a confident, friendly local business, never like a robot.
 
 Requirements:
 - "posters": exactly 3, each with a different angle: (1) who the business is and what it offers, (2) one product or service from FACTS, (3) an invitation to get in touch.

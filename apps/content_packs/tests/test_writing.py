@@ -1,13 +1,13 @@
 import json
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from apps.business_profiles.models import BusinessProfile, FactKey, ProfileFact
 from apps.content_packs.writing import clean_pack, fallback_texts, flag_texts, pack_facts, write_pack
 from apps.marketing_content.validation import InvalidOutput
 from apps.projects.models import Project
-from integrations.ai import ProviderUnavailable, TextGenerationResult
+from integrations.ai import ProviderRateLimited, ProviderUnavailable, TextGenerationResult
 
 FACTS = [
     {"ref": "F1", "key": "business_name", "label": "Business name", "value": "Mama Neema Catering"},
@@ -31,13 +31,16 @@ def ai_answer(**overrides):
 class FakeProvider:
     name = "fake"
 
-    def __init__(self, *answers, error=None):
+    def __init__(self, *answers, error=None, keep_error=True):
         self.answers, self.error, self.calls = list(answers), error, 0
+        self.keep_error = keep_error
 
     def generate(self, request):
         self.calls += 1
+        self.request = request
         if self.error:
-            raise self.error
+            error, self.error = self.error, (self.error if self.keep_error else None)
+            raise error
         return TextGenerationResult(text=self.answers.pop(0), provider="fake", model="m", usage={})
 
 
@@ -48,7 +51,10 @@ class FallbackTextTests(SimpleTestCase):
         self.assertEqual(len(texts["posters"]), 3)
         self.assertEqual(len(texts["captions"]), 3)
         self.assertEqual(texts["posters"][0]["call_to_action"], "Piga 0712 345 678")
-        self.assertEqual(texts["posters"][1]["headline"], "Sherehe za harusi")
+        # Without the AI nothing is translated, so a Kiswahili headline
+        # carries the website's own words in the smaller text.
+        self.assertEqual(texts["posters"][1]["headline"], "Huduma zetu")
+        self.assertIn("Sherehe za harusi", texts["posters"][1]["subtext"])
         self.assertTrue(texts["script"]["scenes"])
         # Nothing the facts do not support is claimed.
         self.assertFalse(any(p["flags"] for p in texts["posters"]))
@@ -100,6 +106,32 @@ class WritePackTests(SimpleTestCase):
         self.assertFalse(used_ai)
         self.assertIn("busy", note)
         self.assertEqual(texts["posters"][0]["call_to_action"], "Piga 0712 345 678")
+
+
+    @override_settings(AI_PACK_MAX_OUTPUT_TOKENS=4096, AI_TEXT_REASONING_EFFORT="low")
+    def test_request_leaves_room_for_the_whole_pack(self):
+        provider = FakeProvider(ai_answer())
+        write_pack(FACTS, "sw", provider=provider)
+        self.assertEqual(provider.request.max_output_tokens, 4096)
+        self.assertEqual(provider.request.reasoning_effort, "low")
+        self.assertIn("even where FACTS are in another language", provider.request.user_prompt)
+
+    def test_waits_once_when_the_free_plan_asks_to_slow_down(self):
+        waits = []
+        provider = FakeProvider(ai_answer(), error=ProviderRateLimited(retry_after=12), keep_error=False)
+        texts, used_ai, note = write_pack(FACTS, "sw", provider=provider, sleep=waits.append)
+        self.assertTrue(used_ai)
+        self.assertEqual(note, "")
+        self.assertEqual(waits, [13])
+        self.assertEqual(provider.calls, 2)
+
+    def test_a_second_limit_falls_back_to_fact_texts(self):
+        waits = []
+        provider = FakeProvider(error=ProviderRateLimited(), keep_error=True)
+        texts, used_ai, note = write_pack(FACTS, "sw", provider=provider, sleep=waits.append)
+        self.assertFalse(used_ai)
+        self.assertEqual(waits, [31])
+        self.assertIn("busy", note)
 
 
 class PackFactsTests(TestCase):

@@ -7,6 +7,9 @@ possible unsupported claims are flagged for the owner to look at.
 
 import logging
 import re
+import time
+
+from django.conf import settings
 
 from apps.business_profiles.models import FactKey, ProfileFact
 from apps.marketing_content.validation import (
@@ -16,7 +19,7 @@ from apps.marketing_content.validation import (
     parse_json_object,
     script_texts,
 )
-from integrations.ai import ProviderError, TextGenerationRequest
+from integrations.ai import ProviderError, ProviderRateLimited, TextGenerationRequest
 from integrations.ai.registry import get_text_provider, text_provider_is_configured
 
 from . import prompts
@@ -27,6 +30,10 @@ MAX_FACTS = 24
 POSTER_LIMITS = {"headline": 70, "subtext": 160, "call_to_action": 60}
 CAPTION_LIMIT = 700
 SKIPPED_KEYS = {FactKey.LOGO, FactKey.BRAND_COLOR}
+# The website report is written by the same free AI plan just before the pack,
+# so the pack often meets the per-minute limit. Wait this long when the
+# provider does not say how long.
+DEFAULT_RATE_WAIT = 30
 
 
 def pack_facts(project):
@@ -107,12 +114,16 @@ def fallback_texts(facts, language, project_name=""):
     short_offers = [o for o in (_fits(o, 6) for o in offers) if o]
     offer = short_offers[0] if short_offers else ""
     offers_line = ", ".join(short_offers[:3])
+    # Without the AI nothing is translated, so in Kiswahili the headlines are
+    # Kiswahili words and the website's own words stay in the smaller text.
+    services_title = "Huduma zetu" if sw else (offer or "What we offer")
 
     posters = [
         {"headline": _short(name, 6), "subtext": about or offers_line or (address and _short(address, 10)) or "",
          "call_to_action": cta},
-        {"headline": offer or ("Huduma zetu" if sw else "What we offer"),
-         "subtext": offers_line if offer else about, "call_to_action": cta},
+        {"headline": services_title,
+         "subtext": (offers_line if sw else (offers_line if offer else about)) or about,
+         "call_to_action": cta},
         {"headline": ("Karibu " if sw else "Welcome to ") + _short(name, 4),
          "subtext": _short(address, 10) if address else (about or ""), "call_to_action": cta},
     ]
@@ -132,8 +143,9 @@ def fallback_texts(facts, language, project_name=""):
         ]
     scenes = [
         {"on_screen_text": _fits(name, 6) or _short(name, 5), "voiceover": f"{'Karibu' if sw else 'Welcome to'} {name}."},
-        {"on_screen_text": _fits(about, 6) or offer, "voiceover": about or offers_line},
-        {"on_screen_text": offer or _fits(offers_line, 6), "voiceover": offers_line or about},
+        {"on_screen_text": _fits(about, 6) or (services_title if sw else offer), "voiceover": about or offers_line},
+        {"on_screen_text": ("Tunatoa " + offer if sw and offer and len(offer.split()) <= 4 else offer)
+         or _fits(offers_line, 6), "voiceover": offers_line or about},
         {"on_screen_text": cta, "voiceover": cta + "."},
     ]
     script = {
@@ -176,21 +188,38 @@ def clean_pack(data, known_refs):
     return {"posters": clean_posters, "captions": clean_captions, "script": script}
 
 
-def write_pack(facts, language, project_name="", provider=None):
+def _call(provider, request, sleep):
+    """Call the provider; on a per-minute limit, wait once and try again."""
+    try:
+        return provider.generate(request)
+    except ProviderRateLimited as exc:
+        wait = exc.retry_after if exc.retry_after is not None else DEFAULT_RATE_WAIT
+        if wait > settings.AI_REPORT_MAX_RATE_WAIT:
+            raise
+        logger.info("Content pack rate limited; waiting %.0f s before trying again", wait)
+        sleep(wait + 1)
+        return provider.generate(request)
+
+
+def write_pack(facts, language, project_name="", provider=None, sleep=time.sleep):
     """Return (texts, used_ai, note). Never raises for provider problems."""
     note = ""
     if facts and (provider or text_provider_is_configured()):
         try:
             provider = provider or get_text_provider()
+            # Room for a reasoning model's thinking plus the whole pack in
+            # Kiswahili, which takes more tokens than English.
             request = TextGenerationRequest(
                 system_prompt=prompts.SYSTEM_PROMPT,
                 user_prompt=prompts.pack_prompt(facts, language),
                 temperature=0.8,
+                max_output_tokens=settings.AI_PACK_MAX_OUTPUT_TOKENS,
+                reasoning_effort=settings.AI_TEXT_REASONING_EFFORT,
             )
             known = {f["ref"] for f in facts}
             last_error = None
             for _attempt in range(2):
-                result = provider.generate(request)
+                result = _call(provider, request, sleep)
                 try:
                     return clean_pack(parse_json_object(result.text), known), True, ""
                 except InvalidOutput as exc:
@@ -198,7 +227,7 @@ def write_pack(facts, language, project_name="", provider=None):
             logger.warning("Unusable content pack answer: %s", last_error)
             note = "The AI's answer could not be used, so the texts were written from your website details."
         except ProviderError as exc:
-            logger.warning("Content pack AI unavailable: %s", exc.code)
+            logger.warning("Content pack AI unavailable: %s (%s)", exc.code, exc)
             note = "The AI writer was busy, so the texts were written from your website details."
     elif facts:
         note = "The AI writer is not switched on, so the texts were written from your website details."

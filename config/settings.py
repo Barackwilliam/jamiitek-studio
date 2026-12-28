@@ -333,6 +333,8 @@ AI_REPORT_TIMEOUT = float(os.environ.get("AI_REPORT_TIMEOUT", "120"))
 # For reasoning models such as gpt-oss: "low" keeps answers within free-tier
 # token limits. Leave empty for models that do not accept the option.
 AI_TEXT_REASONING_EFFORT = os.environ.get("AI_TEXT_REASONING_EFFORT", "").strip().lower()
+# The one-click content pack is one long answer too (DEC-033).
+AI_PACK_MAX_OUTPUT_TOKENS = int(os.environ.get("AI_PACK_MAX_OUTPUT_TOKENS", "4096"))
 # Wait this long at most when the provider asks us to slow down mid-report.
 AI_REPORT_MAX_RATE_WAIT = float(os.environ.get("AI_REPORT_MAX_RATE_WAIT", "65"))
 
