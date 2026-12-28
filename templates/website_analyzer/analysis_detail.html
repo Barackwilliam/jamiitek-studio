@@ -30,6 +30,13 @@
   {% endif %}
 </section>
 
+{% if analysis.status == "completed" or analysis.status == "partial" or analysis.status == "failed" %}
+  <a class="an-next" href="{% url 'creative_assets:create' project.pk %}">
+    <span class="an-next__text"><b>{% translate "Next: choose what to create" %}</b><small>{% if analysis.status == "failed" %}{% translate "You can still design with the details you type." %}{% else %}{% translate "Posters, flyers, business cards, a business profile or event cards, filled with what we found." %}{% endif %}</small></span>
+    <span class="button button-small">{% translate "Open the studio" %}</span>
+  </a>
+{% endif %}
+
 {% if audit %}{% include "website_analyzer/includes/report.html" %}{% endif %}
 
 {% if pages %}

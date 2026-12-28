@@ -13,6 +13,9 @@
 @font-face { font-family: 'Bebas Neue'; font-weight: 400; font-display: block; src: url("../vendor/fonts/bebas-neue-latin-400-normal.woff2") format('woff2'); }
 @font-face { font-family: 'Pacifico'; font-weight: 400; font-display: block; src: url("../vendor/fonts/pacifico-latin-400-normal.woff2") format('woff2'); }
 @font-face { font-family: 'Oswald'; font-weight: 500; font-display: block; src: url("../vendor/fonts/oswald-latin-500-normal.woff2") format('woff2'); }
+@font-face { font-family: 'Great Vibes'; font-weight: 400; font-display: block; src: url("../vendor/fonts/great-vibes-latin-400-normal.woff2") format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: block; src: url("../vendor/fonts/cormorant-garamond-latin-600-normal.woff2") format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-style: italic; font-display: block; src: url("../vendor/fonts/cormorant-garamond-latin-600-italic.woff2") format('woff2'); }
 @font-face { font-family: 'Oswald'; font-weight: 700; font-display: block; src: url("../vendor/fonts/oswald-latin-700-normal.woff2") format('woff2'); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -150,4 +153,23 @@
   .ds-props { position: static; order: 2; width: auto; border-radius: 0; box-shadow: none; border: 0; border-top: 1px solid var(--ds-line); }
   .ds-templates { grid-template-columns: repeat(3, 1fr); }
   .ds-photos { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Flyers, cards, profile and event cards (DEC-038): pages, live template pictures, details, cutting line note */
+.ds-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; }
+.ds-pages { flex: none; display: flex; gap: .5rem; max-width: 100%; overflow-x: auto; padding: .2rem; }
+.ds-pg { flex: none; display: grid; justify-items: center; gap: .25rem; padding: .3rem; border: 1.5px solid var(--ds-line); border-radius: 10px;
+  background: #fff; color: #0b1730; cursor: pointer; font: 600 .72rem/1 var(--font-body); }
+.ds-pg img { display: block; height: 3.6rem; width: auto; min-width: 2.4rem; border-radius: 4px; background: #e9eef6; }
+.ds-pg.is-on { border-color: #f5a623; box-shadow: 0 0 0 2px rgba(245, 166, 35, .3); }
+.ds-pg--add { align-content: center; padding: .3rem .7rem; color: #1b4c8c; }
+.ds-pg--del { color: #b42318; }
+.ds-pg:disabled { opacity: .4; cursor: default; }
+.ds-guide-note { flex: none; margin: 0; color: #5a667e; font-size: .75rem; text-align: center; }
+.ds-templates--live img.ds-tthumb { display: block; width: 100%; height: auto; max-height: 11rem; object-fit: contain; border-radius: 8px; background: #e9eef6; }
+#ds-details-fields { margin: .8rem 0 1rem; gap: .55rem; }
+#ds-details-fields .ds-field input[type=text] { width: 100%; padding: .55rem .6rem; border: 1px solid var(--ds-line); border-radius: 10px; font: 500 .9rem/1.35 var(--font-body); color: #0b1730; background: #fff; box-sizing: border-box; }
+@media (max-width: 760px) {
+  .ds-templates--live { grid-template-columns: repeat(2, 1fr); }
+  .ds-pg img { height: 3rem; }
 }

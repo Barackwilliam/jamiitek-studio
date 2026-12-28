@@ -3,7 +3,7 @@
 **Project:** JamiiTek AI Marketing Studio  
 **Document:** Project Status and Progress Tracking  
 **Version:** 1.1  
-**Last Updated:** 2026-12-24  
+**Last Updated:** 2026-12-28  
 **Overall Status:** Planning and Documentation  
 **Budget constraint:** Zero budget (see `docs/DECISIONS.md`, DEC-016)
 
@@ -562,6 +562,14 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Change (`media_production/render.py`): scenes now dip to the brand colour for 0.25 s at each join inside their own clip, and the join copies the clips without encoding them again (concat, `-c:v copy`); only music or voice is encoded. The join now peaks at about 54 MB with 0.1 s of CPU. Videos are 0.5 s longer per join, because scenes no longer overlap.
 - Tests: duration expectations updated; full suite with `DJANGO_DEBUG=true`: 470 tests OK, 3 skipped. Frames around a join checked by eye.
 - Follow-up (branch `claude/video-pixel-range`): live, the first video after this change failed its check with "pixel format many players cannot show". Newer FFmpeg keeps the full range of JPEG photos (yuvj420p), and the copied join keeps whatever the clips have. Each clip now ends with `scale=out_range=tv,format=yuv420p`. Reproduced and checked with FFmpeg 9.0 (imageio-ffmpeg's build) as well as the local 6.1: media and pack tests pass with both.
+
+### 4.22 Verification record: flyers, business cards, business profile and event cards (DEC-038)
+
+- Date: 2026-12-28. Branch `claude/studio-design-products`.
+- New: chooser page `creative_assets/create.html` and `static/css/create.css`, `static/js/design-kinds.js`, vendored qrcode-generator and two fonts, migration `creative_assets/0004_poster_kind_print_formats`; changes to the studio (pages, Details tab, live template pictures, print PDF, cutting line, photo refill), the home page, project form, project page, website report and the signed-in home-page scan.
+- Tests: `creative_assets/tests/test_design_products.py` (chooser and picks, website photos only with the box ticked, every studio page and its data, typed phone and email without a website, fallbacks for an unknown kind or size, photos endpoint, saving a two-sided card, page counts, outside pictures on a later page, flyer and event sizes, event words not flagged, a saved design keeps its kind, the classic form's sizes, report and project page links, starting without a website, home page link). `website_analyzer` test for the signed-in scan now expects the report. Full suite with `DJANGO_DEBUG=true`: 489 tests OK, 3 skipped.
+- Manual, in a real Chromium (Qt WebEngine 6) at 1400 × 900 and 390 × 844, with a local test business (5 photos, facts) and an event project without a website: chooser, every studio (flyer A5 and A4 with all 4 designs, card front and back with QR, profile 5 pages and page switching, event card filled from Details in Kiswahili, Royal design, WhatsApp Status size), Save, and Print PDF. PDFs checked with pdfinfo and pdfimages: card 2 pages of 91 × 61 mm, A4 flyer 2480 × 3506 pixels at 300 ppi, profile 5 A4 pages (1.9 MB), event card 133 × 184 mm. No errors in the browser console.
+- Not tried: a real phone (memory for a 5-page A4 PDF at 300 dpi), and the website photo download on the live site.
 
 ## 9. Development Session Handoff
 

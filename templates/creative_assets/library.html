@@ -9,7 +9,7 @@
 <p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
 <div class="page-heading">
   <h1>{% translate "Images and posters" %}</h1>
-  <a href="{% url 'creative_assets:design_new' project.pk %}" class="button">{% translate "Design a poster" %}</a>
+  <a href="{% url 'creative_assets:create' project.pk %}" class="button">{% translate "Create a design" %}</a>
 </div>
 
 {% if latest_import %}

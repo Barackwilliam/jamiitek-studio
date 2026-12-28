@@ -12,15 +12,18 @@
   var t = function (key) { return root.getAttribute("data-" + key) || ""; };
 
   var EXTRA = ["name", "dsRole", "selectable", "evented", "lockMovementX", "lockMovementY", "lockScalingX",
-    "lockScalingY", "lockRotation", "hasControls", "dsLocked", "dsUpper"];
+    "lockScalingY", "lockRotation", "hasControls", "dsLocked", "dsUpper", "dsQr"];
+  var KIND = D.kind || "poster";
   var FONTS = [
     ["Sora", 800, "ds-f-sora", "Sora"], ["Inter", 600, "ds-f-inter", "Inter"],
     ["Poppins", 800, "ds-f-poppins", "Poppins"], ["Montserrat", 800, "ds-f-montserrat", "Montserrat"],
     ["Playfair Display", 900, "ds-f-playfair", "Playfair Display"], ["Bebas Neue", 400, "ds-f-bebas", "BEBAS NEUE"],
-    ["Pacifico", 400, "ds-f-pacifico", "Pacifico"], ["Oswald", 700, "ds-f-oswald", "Oswald"]
+    ["Pacifico", 400, "ds-f-pacifico", "Pacifico"], ["Oswald", 700, "ds-f-oswald", "Oswald"],
+    ["Great Vibes", 400, "ds-f-vibes", "Great Vibes"], ["Cormorant Garamond", 600, "ds-f-cormorant", "Cormorant"]
   ];
   var WEIGHTS = { "Sora": [700, 800], "Inter": [400, 600], "Poppins": [400, 700, 800], "Montserrat": [500, 800],
-    "Playfair Display": [700, 900], "Bebas Neue": [400], "Pacifico": [400], "Oswald": [500, 700] };
+    "Playfair Display": [700, 900], "Bebas Neue": [400], "Pacifico": [400], "Oswald": [500, 700],
+    "Great Vibes": [400], "Cormorant Garamond": [600] };
   var INK = "#0b1730", MUTED = "#5a667e", PAPER = "#f6f8fc", GOLD = "#f5a623", WHITE = "#ffffff";
 
   // ------------------------------------------------------------------ colour helpers
@@ -57,7 +60,9 @@
 
   function fit() {
     var stage = $("ds-stage");
-    var maxW = stage.clientWidth - 32, maxH = stage.clientHeight - 32;
+    var extra = 0;
+    ["ds-pages", "ds-guide-note"].forEach(function (id) { var el = $(id); if (el && !el.hidden) extra += el.offsetHeight + 12; });
+    var maxW = stage.clientWidth - 40, maxH = stage.clientHeight - 44 - extra;
     if (window.innerWidth <= 760) maxH = Math.max(320, window.innerHeight * 0.55);
     zoom = Math.max(0.1, Math.min(maxW / W, maxH / H));
     canvas.setDimensions({ width: Math.round(W * zoom), height: Math.round(H * zoom) });
@@ -144,6 +149,40 @@
       try { return cover(await loadImage(D.start.photo), box, radius, round); } catch (e) { /* fall back below */ }
     }
     return placeholder(box, radius, round);
+  }
+  // The i-th photo of the library (or the poster's own photo first), else a frame to tap and fill.
+  async function photoAt(i, box, radius, round) {
+    var list = (D.start.photo ? [{ url: D.start.photo }] : []).concat(D.photos || []);
+    if (list.length) {
+      try { return cover(await loadImage(list[i % list.length].url), box, radius, round); } catch (e) { /* fall back below */ }
+    }
+    return placeholder(box, radius, round);
+  }
+  async function logoAt(url, box) {
+    var img = await loadImage(url);
+    var s = Math.min(box.w / img.width, box.h / img.height);
+    img.set({ scaleX: s, scaleY: s, left: box.x + (box.w - img.width * s) / 2, top: box.y + (box.h - img.height * s) / 2,
+      name: "Logo", dsRole: "logo" });
+    return img;
+  }
+  // A QR code as one vector shape on a light tile, so it prints sharp at any size.
+  function qr(value, size, ink, paper) {
+    var q = window.qrcode(0, "M");
+    window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+    q.addData(String(value || " "));
+    q.make();
+    var n = q.getModuleCount(), quiet = 2, cell = size / (n + 2 * quiet), d = [];
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (!q.isDark(r, c)) continue;
+        var run = 1; while (c + run < n && q.isDark(r, c + run)) run++;
+        d.push("M" + c + " " + r + "h" + run + "v1h-" + run + "z");
+        c += run - 1;
+      }
+    }
+    var path = new fabric.Path(d.join(""), { left: quiet * cell, top: quiet * cell, scaleX: cell, scaleY: cell, fill: ink || INK, strokeWidth: 0 });
+    var tile = new fabric.Rect({ left: 0, top: 0, width: size, height: size, rx: cell * 1.5, ry: cell * 1.5, fill: paper || WHITE });
+    return new fabric.Group([tile, path], { name: "QR code", dsRole: "qr", dsQr: String(value || "") });
   }
   function accentBar(x, y, color) {
     return new fabric.Rect({ left: x, top: y, width: 88, height: 10, rx: 5, ry: 5, fill: color || GOLD, name: "Accent" });
@@ -267,17 +306,216 @@
     }
   };
 
+  // ------------------------------------------------------------------ kinds, pages and details (DEC-038)
+  var KINDS = null, info = {}, pages = null, cur = 0, histories = [];
+  function kindTemplates() { return KIND === "poster" ? null : KINDS.templates[KIND]; }
+  async function buildPages(name) {
+    if (KIND === "poster") return [await TEMPLATES[TEMPLATES[name] ? name : "spotlight"]()];
+    var list = kindTemplates();
+    var tpl = list.find(function (x) { return x.id === name; }) || list[0];
+    return tpl.build(info);
+  }
+  function pageJSON(items) { return { version: fabric.version, objects: items.map(function (o) { return o.toObject(EXTRA); }) }; }
+
   var lastTemplate = null, templateMark = 0;
   async function applyTemplate(name) {
     lastTemplate = name;
     busy = true;
+    var built = await buildPages(name);
     canvas.clear();
-    var items = await TEMPLATES[name]();
-    items.forEach(function (o) { canvas.add(o); });
+    if (pages) {
+      pages = built.map(pageJSON);
+      cur = 0; histories = [];
+      await canvas.loadFromJSON(pages[0]);
+      canvas.getObjects().forEach(lockState);
+    } else {
+      built[0].forEach(function (o) { canvas.add(o); });
+    }
     canvas.renderAll();
     busy = false;
-    record();
-    templateMark = history.length;
+    if (pages) { history = [snapshot()]; future = []; templateMark = 1; markDirty(true); refreshUndo(); renderPageBar(); }
+    else { record(); templateMark = history.length; }
+  }
+
+  async function loadPage(json) {
+    busy = true;
+    canvas.discardActiveObject();
+    canvas.clear();
+    await canvas.loadFromJSON(json);
+    canvas.getObjects().forEach(lockState);
+    canvas.renderAll();
+    busy = false;
+  }
+  async function goPage(i) {
+    if (!pages || i === cur || i < 0 || i >= pages.length) return;
+    pages[cur] = canvas.toObject(EXTRA);
+    histories[cur] = { history: history, future: future };
+    cur = i;
+    await loadPage(pages[cur]);
+    var h = histories[cur];
+    history = h ? h.history : [snapshot()]; future = h ? h.future : [];
+    propsVisible(false); refreshUndo(); renderPageBar();
+  }
+  async function addPage(copy) {
+    var limits = D.pageLimits || [1, 1];
+    if (!pages || pages.length >= limits[1]) return;
+    pages[cur] = canvas.toObject(EXTRA);
+    histories[cur] = { history: history, future: future };
+    var json = copy ? JSON.parse(JSON.stringify(pages[cur])) : { version: fabric.version, objects: [makeBg(WHITE).toObject(EXTRA)] };
+    pages.splice(cur + 1, 0, json);
+    histories.splice(cur + 1, 0, null);
+    thumbs.splice(cur + 1, 0, null);
+    cur += 1;
+    await loadPage(pages[cur]);
+    history = [snapshot()]; future = [];
+    markDirty(true); propsVisible(false); refreshUndo(); renderPageBar();
+  }
+  async function removePage() {
+    var limits = D.pageLimits || [1, 1];
+    if (!pages || pages.length <= limits[0]) return;
+    if (!window.confirm(t("delpage"))) return;
+    pages.splice(cur, 1); histories.splice(cur, 1); thumbs.splice(cur, 1);
+    cur = Math.min(cur, pages.length - 1);
+    await loadPage(pages[cur]);
+    var h = histories[cur];
+    history = h ? h.history : [snapshot()]; future = h ? h.future : [];
+    markDirty(true); refreshUndo(); renderPageBar();
+  }
+  function allPages() {
+    if (!pages) return [canvas.toObject(EXTRA)];
+    pages[cur] = canvas.toObject(EXTRA);
+    return pages;
+  }
+  var thumbs = [];
+  async function renderPageBar() {
+    var bar = $("ds-pages");
+    if (!bar || !pages) return;
+    var names = (KINDS && KINDS.pageNames[KIND]) || null, limits = D.pageLimits || [1, 1];
+    var wasHidden = bar.hidden;
+    bar.hidden = false;
+    bar.innerHTML = "";
+    pages.forEach(function (pg, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ds-pg" + (i === cur ? " is-on" : "");
+      b.setAttribute("aria-label", (names ? names[i] : t("page") + " " + (i + 1)));
+      var img = document.createElement("img"); img.alt = "";
+      if (thumbs[i] && i !== cur) img.src = thumbs[i];
+      var cap = document.createElement("span"); cap.textContent = names ? (names[i] || i + 1) : String(i + 1);
+      b.appendChild(img); b.appendChild(cap);
+      b.addEventListener("click", function () { goPage(i); });
+      bar.appendChild(b);
+    });
+    if (limits[1] > limits[0]) {
+      var add = document.createElement("button");
+      add.type = "button"; add.className = "ds-pg ds-pg--add"; add.textContent = "+ " + t("addpage");
+      add.addEventListener("click", function () { addPage(false); });
+      var dup = document.createElement("button");
+      dup.type = "button"; dup.className = "ds-pg ds-pg--add"; dup.textContent = t("duppage");
+      dup.addEventListener("click", function () { addPage(true); });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "ds-pg ds-pg--add ds-pg--del"; del.textContent = t("delpagebtn");
+      del.disabled = pages.length <= limits[0];
+      del.addEventListener("click", removePage);
+      bar.appendChild(add); bar.appendChild(dup); bar.appendChild(del);
+    }
+    if (wasHidden) fit();
+    // Small pictures of each page, drawn after the bar shows.
+    var list = allPages();
+    for (var i = 0; i < list.length; i++) {
+      try { thumbs[i] = await renderPage(list[i], 140 / W, "jpeg", 0.7); } catch (e) { continue; }
+      var im = bar.querySelectorAll(".ds-pg img")[i];
+      if (im) im.src = thumbs[i];
+    }
+  }
+
+  // Draw a saved page on a hidden canvas: for thumbnails, the saved picture, PNG and PDF.
+  async function renderPage(json, mult, type, quality) {
+    var sc = new fabric.StaticCanvas(document.createElement("canvas"), { width: W, height: H, enableRetinaScaling: false,
+      renderOnAddRemove: false });
+    try {
+      await sc.loadFromJSON(json);
+      sc.renderAll();
+      return sc.toDataURL({ format: type || "png", quality: quality || 0.92, multiplier: mult || 1, enableRetinaScaling: false });
+    } finally { sc.dispose(); }
+  }
+
+  // ------------------------------------------------------------------ Details tab: words that fill the design
+  function buildDetails() {
+    var pane = $("ds-details");
+    if (!pane || KIND === "poster") return;
+    var fields = KINDS.fields[KIND] || [];
+    var box = $("ds-details-fields");
+    box.innerHTML = "";
+    fields.forEach(function (f) {
+      var key = f[0], label = f[1], kind = f[2];
+      var wrap = document.createElement("label"); wrap.className = "ds-field";
+      var sp = document.createElement("span"); sp.textContent = label; wrap.appendChild(sp);
+      var input;
+      if (kind === "lang" || kind === "event") {
+        input = document.createElement("select");
+        KINDS.choices[kind].forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; input.appendChild(o); });
+      } else if (kind === "area") {
+        input = document.createElement("textarea"); input.rows = 3;
+      } else {
+        input = document.createElement("input"); input.type = "text";
+      }
+      input.value = info[key] == null ? "" : info[key];
+      input.dataset.key = key;
+      input.addEventListener("input", function () { info[key] = this.value; markDirty(true); });
+      input.addEventListener("change", function () { info[key] = this.value; markDirty(true); });
+      wrap.appendChild(input);
+      box.appendChild(wrap);
+    });
+  }
+  async function applyDetails() {
+    if (history.length > templateMark && !window.confirm(t("redo-details"))) return;
+    await applyTemplate(lastTemplate || (kindTemplates() || [{ id: "spotlight" }])[0].id);
+  }
+  async function buildTemplateButtons() {
+    var list = kindTemplates(), box = $("ds-kind-templates");
+    if (!list || !box) return;
+    box.innerHTML = "";
+    for (var i = 0; i < list.length; i++) {
+      (function (tpl) {
+        var b = document.createElement("button");
+        b.type = "button"; b.dataset.kindTemplate = tpl.id;
+        var img = document.createElement("img"); img.alt = ""; img.className = "ds-tthumb";
+        img.style.aspectRatio = W + " / " + H;
+        b.appendChild(img); b.appendChild(document.createTextNode(tpl.label));
+        b.addEventListener("click", function () {
+          if (history.length > templateMark && !window.confirm(t("confirm"))) return;
+          applyTemplate(tpl.id);
+        });
+        box.appendChild(b);
+      })(list[i]);
+    }
+    for (var j = 0; j < list.length; j++) {
+      try {
+        var built = await list[j].build(info);
+        var url = await renderPage(pageJSON(built[0]), 220 / W, "jpeg", 0.75);
+        box.querySelectorAll("img")[j].src = url;
+      } catch (e) { /* the label is enough */ }
+    }
+  }
+
+  // While the website's photos come in, ask for them and refill an untouched design.
+  function pollPhotos() {
+    if (!D.importing || !D.urls.photos) return;
+    var tries = 0;
+    var timer = setInterval(async function () {
+      tries++;
+      try {
+        var res = await fetch(D.urls.photos, { credentials: "same-origin" });
+        var body = await res.json();
+        var more = body.photos.length > D.photos.length || body.logos.length > D.logos.length;
+        D.photos = body.photos; D.logos = body.logos;
+        if (more) {
+          renderPhotos();
+          if (!D.design && lastTemplate && history.length <= templateMark) { await applyTemplate(lastTemplate); markDirty(false); buildTemplateButtons(); }
+        }
+        if (!body.importing || tries > 60) clearInterval(timer);
+      } catch (e) { clearInterval(timer); }
+    }, 4000);
   }
 
   // ------------------------------------------------------------------ history and status
@@ -697,9 +935,12 @@
   // ------------------------------------------------------------------ size change, export, save
   async function changeFormat(fmt) {
     var next = D.sizes[fmt]; if (!next) return;
+    if ($("ds-pdf")) $("ds-pdf").hidden = !(D.print && D.print[fmt]);
+    if ($("ds-guide-note")) $("ds-guide-note").hidden = !(D.print && D.print[fmt] && D.print[fmt].bleed);
     if (lastTemplate && history.length === templateMark) {
       W = next[0]; H = next[1]; D.format = fmt; fit();
       await applyTemplate(lastTemplate);
+      buildTemplateButtons();
       return;
     }
     var k = Math.min(next[0] / W, next[1] / H);
@@ -712,34 +953,97 @@
     });
     fit(); record();
   }
-  function exportBlob() {
-    canvas.discardActiveObject();
-    var z = zoom;
-    canvas.setZoom(1); canvas.setDimensions({ width: W, height: H });
-    var url = canvas.toDataURL({ format: "png", multiplier: 1, enableRetinaScaling: false });
-    canvas.setDimensions({ width: Math.round(W * z), height: Math.round(H * z) }); canvas.setZoom(z);
-    canvas.requestRenderAll();
-    return url;
+  function safeName() {
+    return ((D.name || "design").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "design") + "-" + KIND + "-" + D.format;
   }
-  function dataUrlToBlob(url) {
+  function dataUrlToBlob(url, type) {
     var parts = url.split(","), bytes = atob(parts[1]), arr = new Uint8Array(bytes.length);
     for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-    return new Blob([arr], { type: "image/png" });
+    return new Blob([arr], { type: type || "image/png" });
   }
-  function download() {
-    var a = document.createElement("a");
-    a.href = exportBlob();
-    a.download = (D.name || "poster").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + D.format + ".png";
+  function dataUrlBytes(url) {
+    var bytes = atob(url.split(",")[1]), arr = new Uint8Array(bytes.length);
+    for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    return arr;
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  async function download() {
+    canvas.discardActiveObject(); canvas.requestRenderAll();
+    var url = await renderPage(canvas.toObject(EXTRA), 1, "png");
+    var page = pages ? "-" + (((KINDS.pageNames[KIND] || [])[cur]) || (cur + 1)).toString().toLowerCase() : "";
+    saveBlob(dataUrlToBlob(url), safeName() + page + ".png");
+  }
+
+  // A print PDF made here in the browser (DEC-038): every page as a 300 dpi JPEG on a page of the paper's size.
+  // TrimBox marks where the printer cuts when the design has bleed.
+  function buildPdf(images, wPt, hPt, bleedPt) {
+    var enc = new TextEncoder(), parts = [], offsets = [], size = 0;
+    function push(x) { var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); size += b.length; }
+    function obj(n, body) { offsets[n] = size; push(n + " 0 obj\n"); body(); push("\nendobj\n"); }
+    var f = function (v) { return (Math.round(v * 100) / 100).toString(); };
+    var count = images.length, kids = [];
+    for (var i = 0; i < count; i++) kids.push((3 + i * 3) + " 0 R");
+    push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    obj(1, function () { push("<< /Type /Catalog /Pages 2 0 R >>"); });
+    obj(2, function () { push("<< /Type /Pages /Count " + count + " /Kids [" + kids.join(" ") + "] >>"); });
+    images.forEach(function (im, i) {
+      var page = 3 + i * 3, content = page + 1, image = page + 2;
+      var box = "[0 0 " + f(wPt) + " " + f(hPt) + "]";
+      var trim = "[" + f(bleedPt) + " " + f(bleedPt) + " " + f(wPt - bleedPt) + " " + f(hPt - bleedPt) + "]";
+      obj(page, function () {
+        push("<< /Type /Page /Parent 2 0 R /MediaBox " + box + " /BleedBox " + box + " /TrimBox " + trim +
+          " /Resources << /XObject << /Im0 " + image + " 0 R >> >> /Contents " + content + " 0 R >>");
+      });
+      var draw = "q " + f(wPt) + " 0 0 " + f(hPt) + " 0 0 cm /Im0 Do Q";
+      obj(content, function () { push("<< /Length " + draw.length + " >>\nstream\n" + draw + "\nendstream"); });
+      obj(image, function () {
+        push("<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8" +
+          " /Filter /DCTDecode /Length " + im.bytes.length + " >>\nstream\n");
+        push(im.bytes);
+        push("\nendstream");
+      });
+    });
+    var xref = size, total = 3 + count * 3;
+    push("xref\n0 " + total + "\n0000000000 65535 f \n");
+    for (var n = 1; n < total; n++) push(("0000000000" + offsets[n]).slice(-10) + " 00000 n \n");
+    push("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  async function downloadPdf() {
+    var info2 = D.print && D.print[D.format];
+    if (!info2) return;
+    var btn = $("ds-pdf"); btn.disabled = true; status(t("making-pdf"));
+    try {
+      canvas.discardActiveObject(); canvas.requestRenderAll();
+      var mmW = info2.mm[0], mmH = info2.mm[1], px = Math.round(mmW / 25.4 * 300), mult = px / W;
+      var list = allPages(), images = [];
+      for (var i = 0; i < list.length; i++) {
+        var url = await renderPage(list[i], mult, "jpeg", 0.93);
+        images.push({ bytes: dataUrlBytes(url), w: Math.round(W * mult), h: Math.round(H * mult) });
+      }
+      var pt = 72 / 25.4;
+      saveBlob(buildPdf(images, mmW * pt, mmH * pt, info2.bleed * pt), safeName() + ".pdf");
+      status(dirty ? t("unsaved") : (posterId ? t("saved") : ""));
+    } catch (e) { status(t("pdf-failed")); }
+    btn.disabled = false;
   }
   async function save() {
     var btn = $("ds-save");
     btn.disabled = true; status(t("saving"));
     try {
-      var fd = new FormData();
+      var fd = new FormData(), design;
+      var list = allPages();
+      if (pages) design = { pages: list, info: info };
+      else { design = canvas.toObject(EXTRA); if (KIND !== "poster") design.info = info; }
+      fd.append("kind", KIND);
       fd.append("format", D.format);
-      fd.append("design", JSON.stringify(canvas.toObject(EXTRA)));
-      fd.append("picture", dataUrlToBlob(exportBlob()), "poster.png");
+      fd.append("design", JSON.stringify(design));
+      fd.append("picture", dataUrlToBlob(await renderPage(list[0], 1, "png")), "poster.png");
       if (posterId) fd.append("poster", posterId);
       if (D.packId) fd.append("pack", D.packId);
       var res = await fetch(D.urls.save, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf() }, credentials: "same-origin" });
@@ -774,6 +1078,30 @@
     window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   }
 
+  // ------------------------------------------------------------------ what the kind templates may use
+  function printInfo() { return D.print && D.print[D.format]; }
+  function bleedPx() { var p = printInfo(); return p ? p.bleed * W / p.mm[0] : 0; }
+  function safePx() { var p = printInfo(); return p ? bleedPx() + 4 * W / p.mm[0] : 64; }
+  var kit = {
+    fabric: fabric, D: D, W: function () { return W; }, H: function () { return H; },
+    colors: { BRAND: BRAND, DEEP: DEEP, INK: INK, MUTED: MUTED, PAPER: PAPER, GOLD: GOLD, WHITE: WHITE },
+    mix: mix, deep: deep, lum: lum, initials: initials, text: text, button: button, pill: pill, chip: chip, makeBg: makeBg,
+    grad: grad, shadow: shadow, photoAt: photoAt, logoAt: logoAt, qr: qr, bleed: bleedPx, safe: safePx
+  };
+  // The printer's cutting line, drawn on screen only.
+  function drawGuides(opt) {
+    var b = bleedPx();
+    if (!b || !opt || opt.ctx !== canvas.contextContainer) return;
+    var ctx = opt.ctx, v = canvas.viewportTransform;
+    ctx.save();
+    ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]);
+    ctx.setLineDash([10 / zoom, 8 / zoom]);
+    ctx.lineWidth = 1.5 / zoom;
+    ctx.strokeStyle = "rgba(230, 40, 90, 0.9)";
+    ctx.strokeRect(b, b, W - 2 * b, H - 2 * b);
+    ctx.restore();
+  }
+
   // ------------------------------------------------------------------ start
   async function loadFonts() {
     var jobs = [];
@@ -796,10 +1124,22 @@
     $("ds-format").value = D.format;
     fit();
     await loadFonts();
+    KINDS = window.dsKinds ? window.dsKinds(kit) : { templates: {}, defaults: function () { return {}; }, fields: {}, choices: {}, pageNames: {} };
+    if (KIND !== "poster" && !KINDS.templates[KIND]) KIND = "poster";
+    info = (D.design && D.design.info) || (KIND === "poster" ? {} : KINDS.defaults(KIND));
+    if (D.pageLimits) pages = (D.design && Array.isArray(D.design.pages)) ? D.design.pages.slice() : [];
     busy = true;
-    if (D.design && Array.isArray(D.design.objects)) {
+    if (pages && pages.length) {
+      await canvas.loadFromJSON(pages[0]);
+      canvas.getObjects().forEach(lockState);
+    } else if (!pages && D.design && Array.isArray(D.design.objects)) {
       await canvas.loadFromJSON(D.design);
       canvas.getObjects().forEach(lockState);
+    } else if (KIND !== "poster") {
+      lastTemplate = kindTemplates()[0].id;
+      var built = await buildPages(lastTemplate);
+      if (pages) { pages = built.map(pageJSON); await canvas.loadFromJSON(pages[0]); canvas.getObjects().forEach(lockState); }
+      else built[0].forEach(function (o) { canvas.add(o); });
     } else {
       lastTemplate = D.start.blank ? "blank" : (TEMPLATES[D.start.layout] ? D.start.layout : "spotlight");
       var items = await TEMPLATES[lastTemplate]();
@@ -831,12 +1171,20 @@
     $("ds-redo").addEventListener("click", redo);
     $("ds-save").addEventListener("click", save);
     $("ds-download").addEventListener("click", download);
+    if ($("ds-pdf")) { $("ds-pdf").hidden = !printInfo(); $("ds-pdf").addEventListener("click", downloadPdf); }
+    if ($("ds-guide-note")) { $("ds-guide-note").hidden = !bleedPx(); fit(); }
+    if ($("ds-details-apply")) $("ds-details-apply").addEventListener("click", applyDetails);
+    canvas.on("after:render", drawGuides);
+    buildDetails();
+    renderPageBar();
+    buildTemplateButtons();
+    pollPhotos();
     $("ds-format").addEventListener("change", function () { changeFormat(this.value); });
     window.addEventListener("resize", (function () { var tm; return function () { clearTimeout(tm); tm = setTimeout(fit, 120); }; })());
     bindProps();
     bindPanels();
     bindKeys();
-    openTab("designs");
+    openTab(KIND !== "poster" && !D.design ? "details" : "designs");
     window.dsStudio = { canvas: canvas, select: function (name) { var o = canvas.getObjects().find(function (x) { return x.name === name; }); if (o) { canvas.setActiveObject(o); syncProps(); canvas.requestRenderAll(); } return !!o; } };
   }
 

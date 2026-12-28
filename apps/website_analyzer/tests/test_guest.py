@@ -96,20 +96,21 @@ class StartGuestScanTests(GuestScanTestCase):
         hashes = set(WebsiteAnalysis.objects.values_list("guest_token_hash", flat=True))
         self.assertEqual(len(hashes), 1)
 
-    def test_signed_in_user_gets_a_project_and_the_one_click_pack(self):
-        # DEC-033: signed-in owners go to the project's one-click content pack,
-        # which reads the website itself.
+    def test_signed_in_user_gets_a_project_and_the_website_report(self):
+        # DEC-038: signed-in owners see the website report first and then choose what to create.
         user = get_user_model().objects.create_user("amina", password="a-long-password-1")
         self.client.force_login(user)
 
         response = self.start_scan()
-        self.start_scan()  # same website again: same project
+        again = self.start_scan()  # same website again: same project, the running analysis
 
         project = Project.objects.get()
         self.assertEqual(project.owner, user)
         self.assertEqual(project.name, "poor.example")
-        self.assertRedirects(response, f"{project.get_absolute_url()}#pack", fetch_redirect_response=False)
-        self.assertFalse(WebsiteAnalysis.objects.exists())
+        analysis = WebsiteAnalysis.objects.get()
+        self.assertEqual(analysis.project, project)
+        self.assertRedirects(response, analysis.get_absolute_url(), fetch_redirect_response=False)
+        self.assertRedirects(again, analysis.get_absolute_url(), fetch_redirect_response=False)
 
 
 class GuestScanPageTests(GuestScanTestCase):

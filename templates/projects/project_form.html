@@ -5,15 +5,23 @@
 
 {% block content %}
 <section class="narrow">
+  {% if studio %}
+  <h1>{% translate "Tell us about your business" %}</h1>
+  <p class="muted">
+    {% translate "No website needed. Type your business name and a few words about what you do, your phone number and where you are. The studio uses these words in your designs." %}
+  </p>
+  {% else %}
   <h1>{% if is_new %}{% translate "New project" %}{% else %}{% translate "Edit project" %}{% endif %}</h1>
   <p class="muted">
     {% translate "Add your website address, describe your business, or both. We check that the website address is a public site before saving it; nothing is downloaded from it yet." %}
   </p>
+  {% endif %}
   <form method="post" novalidate>
     {% csrf_token %}
+    {% if studio %}<input type="hidden" name="studio" value="1">{% endif %}
     {% include "includes/form_fields.html" %}
     <div class="actions">
-      <button type="submit" class="button">{% if is_new %}{% translate "Create project" %}{% else %}{% translate "Save changes" %}{% endif %}</button>
+      <button type="submit" class="button">{% if studio %}{% translate "Continue to the studio" %}{% elif is_new %}{% translate "Create project" %}{% else %}{% translate "Save changes" %}{% endif %}</button>
       <a href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'projects:list' %}{% endif %}">{% translate "Cancel" %}</a>
     </div>
   </form>

@@ -12,6 +12,11 @@
   <a href="{% url 'projects:update' project.pk %}" class="button button-secondary">{% translate "Edit" %}</a>
 </div>
 
+<a class="an-next" href="{% url 'creative_assets:create' project.pk %}">
+  <span class="an-next__text"><b>{% translate "What do you want to create?" %}</b><small>{% translate "Posters, flyers, business cards, a business profile or event cards." %}</small></span>
+  <span class="button button-small">{% translate "Open the studio" %}</span>
+</a>
+
 {% if latest_pack and latest_pack.is_active %}
   <a class="pk-latest" href="{{ latest_pack.get_absolute_url }}">
     <span class="pk-latest__spin" aria-hidden="true"></span>

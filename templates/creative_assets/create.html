@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "What do you want to create?" %} · {{ project.name }} · JamiiTek{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/create.css' %}">{% endblock %}
+
+{% block content %}
+<p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
+<div class="cr-head">
+  <p class="cr-kicker">{% translate "Studio" %}</p>
+  <h1>{% translate "What do you want to create?" %}</h1>
+  <p class="cr-lede">{% blocktranslate with name=project.business_name|default:project.name %}Pick one. We fill it with {{ name }}'s details, and you change anything you like before you download.{% endblocktranslate %}</p>
+  {% if analysis %}<p class="cr-report"><a href="{{ analysis.get_absolute_url }}">{% translate "See the website report again" %}</a></p>{% endif %}
+</div>
+
+<form method="post" class="cr-form">
+  {% csrf_token %}
+  {% if website_photos and not has_photos and not importing %}
+    <label class="cr-consent">
+      <input type="checkbox" name="rights" checked>
+      <span>{% blocktranslate count counter=website_photos %}Use the photo from my website in my designs. This is my business and I may use it.{% plural %}Use the {{ counter }} photos from my website in my designs. This is my business and I may use them.{% endblocktranslate %}</span>
+    </label>
+  {% elif importing %}
+    <p class="cr-note" role="status">{% translate "Bringing in your website's photos. They appear in the studio as soon as they are ready." %}</p>
+  {% endif %}
+
+  <ul class="cr-grid">
+    {% for choice in choices %}
+      <li class="cr-card cr-card--{{ choice.kind }}">
+        <span class="cr-art" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h2>{{ choice.title }}</h2>
+        <p>{{ choice.text }}</p>
+        <div class="cr-sizes">
+          {% for fmt, label in choice.sizes %}
+            <button type="submit" name="pick" value="{{ choice.kind }}:{{ fmt }}" class="button button-small{% if not forloop.first %} button-secondary{% endif %}">{{ label }}</button>
+          {% endfor %}
+        </div>
+      </li>
+    {% endfor %}
+    <li class="cr-card cr-card--pack">
+      <span class="cr-art" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2>{% translate "Quick pack" %}</h2>
+      <p>{% translate "Three posters and three captions made for you in one click, from your website." %}</p>
+      <div class="cr-sizes"><a class="button button-small button-secondary" href="{{ project.get_absolute_url }}#pack">{% translate "Make a quick pack" %}</a></div>
+    </li>
+  </ul>
+</form>
+
+{% if designs %}
+  <section class="cr-recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">{% translate "Your designs" %}</h2>
+    <ul class="cr-recent__list">
+      {% for design in designs %}
+        <li><a href="{% url 'creative_assets:design_edit' project.pk design.pk %}"><img src="{{ design.file_url }}?v={{ design.updated_at|date:'U' }}" alt="" width="{{ design.width }}" height="{{ design.height }}" loading="lazy"><span>{{ design.get_kind_display }} · {{ design.size_label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}
