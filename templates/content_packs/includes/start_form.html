@@ -1,0 +1,20 @@
+{% load i18n %}
+<section class="pack-start" id="pack" aria-labelledby="pack-start-title">
+  <div class="pack-start__copy">
+    <p class="pack-kicker">{% translate "One click" %}</p>
+    <h2 id="pack-start-title">{% translate "Make my content" %}</h2>
+    <p>{% translate "We read your website and make 3 posters, 3 ready posts and a short video for you. It takes about two minutes. You check everything before you share it." %}</p>
+  </div>
+  <form method="post" action="{% url 'content_packs:start' project.pk %}" class="pack-start__form">
+    {% csrf_token %}
+    <label class="pack-field">
+      <span>{{ form.language.label }}</span>
+      {{ form.language }}
+    </label>
+    <label class="pack-consent">
+      {{ form.consent }}
+      <span>{{ form.consent.label }}</span>
+    </label>
+    <button type="submit" class="button button-large">{% translate "Make my content" %}</button>
+  </form>
+</section>

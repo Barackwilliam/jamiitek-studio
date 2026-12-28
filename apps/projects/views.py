@@ -4,6 +4,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_safe
 
+from apps.content_packs.forms import StartPackForm
+
 from .forms import ProjectForm
 from .models import Project
 
@@ -42,7 +44,8 @@ def project_detail(request, pk):
     return render(
         request,
         "projects/project_detail.html",
-        {"project": project, "latest_analysis": latest_analysis},
+        {"project": project, "latest_analysis": latest_analysis,
+         "latest_pack": project.content_packs.first(), "pack_form": StartPackForm()},
     )
 
 

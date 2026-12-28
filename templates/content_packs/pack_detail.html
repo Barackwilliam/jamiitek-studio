@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Your content" %} · {{ project.name }} · JamiiTek{% endblock %}
+{% block extra_head %}{% if pack.is_active %}<meta http-equiv="refresh" content="4">{% endif %}<script src="{% static 'js/pack.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
+
+{% if pack.is_active %}
+  <section class="pack-progress" aria-live="polite">
+    <h1>{% translate "Making your content" %}</h1>
+    <p class="muted">{% translate "This page updates by itself. You can leave it and come back." %}</p>
+    <ol class="pack-steps">
+      {% for step in pack.progress_steps %}
+        <li class="pack-step pack-step--{{ step.state }}"><span aria-hidden="true"></span>{{ step.label }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+{% elif pack.status == "failed" %}
+  <section class="pack-progress" role="alert">
+    <h1>{% translate "We could not finish your content" %}</h1>
+    <p>{{ pack.error_message }}</p>
+    {% include "content_packs/includes/start_form.html" %}
+  </section>
+{% else %}
+  <div class="page-heading">
+    <div>
+      <p class="pack-kicker">{% translate "Ready" %}</p>
+      <h1>{% translate "Your content is ready" %}</h1>
+    </div>
+    <form method="post" action="{% url 'content_packs:start' project.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="language" value="{{ pack.language }}">
+      <input type="hidden" name="consent" value="on">
+      <button type="submit" class="button button-secondary">{% translate "Make a new set" %}</button>
+    </form>
+  </div>
+  <p class="pack-check">{% translate "Check each design and post before you share it. Everything was made from your website" %}{% if pack.used_ai %}{% translate " with AI" %}{% endif %}.</p>
+  {% if flagged %}<p class="message message-warning">{% translate "Some texts are marked with a warning: they may say something your website does not. Read them before you share." %}</p>{% endif %}
+  {% for note in pack.notes %}<p class="notice pack-note">{{ note }}</p>{% endfor %}
+
+  {% if posters %}
+  <section class="pack-section" aria-labelledby="pack-posters">
+    <h2 id="pack-posters">{% translate "Posters" %}</h2>
+    <div class="pack-posters">
+      {% for poster in posters %}
+        <figure class="pack-poster">
+          <a href="{{ poster.get_absolute_url }}"><img src="{{ poster.file_url }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
+          <figcaption>
+            <span>{{ poster.get_format_display }}</span>
+            {% if poster.flags %}<span class="pack-flag">{% translate "Check text" %}</span>{% endif %}
+            <a class="button button-small" href="{{ poster.file_url }}" download>{% translate "Download" %}</a>
+          </figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if pack.captions %}
+  <section class="pack-section" aria-labelledby="pack-posts">
+    <h2 id="pack-posts">{% translate "Posts to copy" %}</h2>
+    <div class="pack-captions">
+      {% for caption in pack.captions %}
+        <article class="pack-caption">
+          <p id="caption-{{ forloop.counter }}">{{ caption.text }}{% if caption.hashtags %}<br><span class="pack-tags">{% for tag in caption.hashtags %}#{{ tag }} {% endfor %}</span>{% endif %}</p>
+          <div class="pack-caption__foot">
+            {% if caption.flags %}<span class="pack-flag">{% translate "Check text" %}</span>{% endif %}
+            <button type="button" class="button button-small button-secondary" data-copy="caption-{{ forloop.counter }}" data-done="{% translate 'Copied' %}">{% translate "Copy" %}</button>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="pack-section" aria-labelledby="pack-video">
+    <h2 id="pack-video">{% translate "Video" %}</h2>
+    {% if video %}
+      <div class="pack-video">
+        <video controls preload="metadata" playsinline src="{{ video.file_url }}" width="{{ video.width }}" height="{{ video.height }}"></video>
+        <div>
+          <p>{% blocktranslate with seconds=video.duration|floatformat:0 %}A {{ seconds }}-second vertical video for Reels, TikTok and WhatsApp Status.{% endblocktranslate %}</p>
+          <p><a class="button button-small" href="{{ video.file_url }}" download>{% translate "Download video" %}</a></p>
+          {% if pack.script %}<p><a href="{{ pack.script.get_absolute_url }}">{% translate "Edit the video script" %}</a></p>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">{% translate "No video this time." %}{% if pack.script %} <a href="{{ pack.script.get_absolute_url }}">{% translate "Open the video script" %}</a>{% endif %}</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

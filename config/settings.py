@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     "apps.marketing_content",
     "apps.creative_assets",
     "apps.media_production",
+    "apps.content_packs",
 ]
 
 MIDDLEWARE = [

@@ -10,6 +10,13 @@
   <a href="{% url 'projects:update' project.pk %}" class="button button-secondary">{% translate "Edit" %}</a>
 </div>
 
+{% if latest_pack and latest_pack.is_active %}
+  <p class="notice"><a href="{{ latest_pack.get_absolute_url }}">{% translate "Your content is being made. See progress" %} &rarr;</a></p>
+{% else %}
+  {% if latest_pack %}<p class="notice"><a href="{{ latest_pack.get_absolute_url }}">{% translate "See your latest content" %} &rarr;</a></p>{% endif %}
+  {% include "content_packs/includes/start_form.html" with form=pack_form %}
+{% endif %}
+
 <dl class="details">
   <dt>{% translate "Business name" %}</dt>
   <dd>{{ project.business_name|default:_("Not provided") }}</dd>
@@ -20,6 +27,9 @@
   <dt>{% translate "Business details (entered by you)" %}</dt>
   <dd class="prewrap">{{ project.business_details|default:_("Not provided") }}</dd>
 </dl>
+
+<h2 class="pack-advanced">{% translate "Step-by-step tools" %}</h2>
+<p class="muted">{% translate "Prefer to do it yourself? Each part of the studio is here too." %}</p>
 
 <section class="notice" aria-labelledby="analysis-heading">
   <h2 id="analysis-heading">{% translate "Website analysis" %}</h2>

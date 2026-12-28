@@ -516,6 +516,14 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: full suite with `DJANGO_DEBUG=true`, new checks in `apps/core/tests/test_views.py` (navy theme colour, no forced white text on buttons).
 - Visual check: pages rendered locally with WeasyPrint (no real browser was available in the session), so gradients, shadows and the gradient headline text were only checked after deploy.
 
+### 4.15 Verification record: One-click content pack (DEC-033)
+
+- Date: 2026-12-28. Branch `claude/studio-one-click-pack`.
+- New app `apps/content_packs`: model, pipeline (worker handler), writing (AI + fact-only fallback), views, templates, `static/js/pack.js`.
+- Tests: `apps/content_packs/tests` (fallback uses only facts, AI answer cleaning and retries, fact order, one pack per project, stale steps, owner-only views, and a full run from the fixture website to 3 posters, 3 posts and a real MP4 with FFmpeg). Full suite with `DJANGO_DEBUG=true`: 447 tests OK.
+- Manual run on the fixture site (local worker functions): website to finished pack in about 15 seconds, with and without a (fake) AI answer.
+- Not yet tried: a real Groq answer for the pack prompt, and timing on Render's free plan. Check both after deploy.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:
