@@ -104,8 +104,11 @@ def _render_scene(index, scene, size, profile, workdir, *, dip_in=False, dip_out
     if dip_out:
         dips.append(f"fade=t=out:st={scene['duration'] - DIP_SECONDS:.3f}:d={DIP_SECONDS}:color={color}")
     if dips:
-        # The fades work in another pixel format, so convert back for players.
-        place = place[: -len("[v]")] + "," + ",".join(dips) + ",format=yuv420p[v]"
+        place = place[: -len("[v]")] + "," + ",".join(dips) + "[v]"
+    # Photos come in as full-range JPEG, and newer FFmpeg keeps that range
+    # (yuvj420p), which many phones show wrongly. The clips are joined without
+    # encoding again, so each clip must already be limited-range yuv420p.
+    place = place[: -len("[v]")] + ",scale=out_range=tv,format=yuv420p[v]"
     ffmpeg([
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(background),
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(overlay),
