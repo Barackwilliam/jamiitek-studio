@@ -628,3 +628,14 @@ Decisions should remain stable enough to support consistent development but flex
 - Consent: the ticked box ("This is my business, and I may use its website's text and photos") replaces the separate rights confirmation for imported images in packs.
 - Without an AI key, or when the AI fails or its answer cannot be used, texts are built from the facts only, and the pack says so. Photos and the video are not essential: if they cannot be made, the pack still finishes with a note.
 - Zero budget (DEC-016) holds: no new service, Groq free plan, one AI call per pack.
+
+### DEC-034: Designed Posters, Designed Videos and a New Pack Page
+
+- Date: 2026-12-28
+- The owner said the pack's start form, its results page, the posters and the videos all looked very bad. All four were redesigned before the pack went live.
+- Posters: new engine `apps/creative_assets/designs.py` with three layouts drawn in Sora and Inter (bundled fonts): "spotlight" (feed 4:5, framed photo, big headline, phone pill), "split" (square, headline beside a round photo, offer chips, contact bar) and "story" (Status 9:16, full photo with a glass panel). Colours come from the business brand colour (deepened when too light, with a gold accent); with no photo, a soft brand-coloured background with the business initials is drawn instead. Packs use these layouts; the manual poster tool keeps its existing templates.
+- New poster format "feed" (1080×1350, 4:5), the size Instagram and Facebook feeds show best. `Poster.size_label` names each size by where it is used.
+- Videos: the plan can ask for `style: "designed"`. Each scene then gets story progress bars, a brand chip with the business name, a bottom brand panel with large text that fades in and rises, and a designed end card (logo or initials, name, gold call-to-action pill). The classic style stays for the manual video tool.
+- Pack page: a navy hero with Download all (one ZIP: posters, video, posts.txt) and Make a new set, posters in a three-size grid with their use, the video inside a phone frame, and the posts as social-style cards with copy buttons. Progress shows a ring and the steps. The start form is a navy panel listing the three outputs, with segmented language choice and one consent box. Styles live in `static/css/pack.css` (no inline styles, per the CSP).
+- Header: for signed-in users the "How it works" link is hidden (it points to the home page section), so the "New project" button is no longer cut off at laptop widths.
+- No new service or cost (DEC-016).

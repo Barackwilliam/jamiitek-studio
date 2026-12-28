@@ -19,7 +19,8 @@ from django.utils import timezone
 from apps.business_profiles.models import FactKey, ProfileFact
 from apps.creative_assets.importing import ImportAlreadyRunning, candidate_images, request_import
 from apps.creative_assets.models import Asset, ImageImportJob, Poster
-from apps.creative_assets.posters import HEX_COLOR, render_poster
+from apps.creative_assets.designs import render_designed_poster
+from apps.creative_assets.posters import HEX_COLOR
 from apps.marketing_content.models import ContentDraft, MarketingBrief
 from apps.media_production.ffmpeg import tools_available
 from apps.media_production.jobs import RenderAlreadyRunning, build_plan, check_plan, request_render
@@ -40,7 +41,9 @@ GIVE_UP_AFTER = timedelta(minutes=45)
 RECENT_ANALYSIS = timedelta(hours=24)
 MAX_IMPORT = 8
 DEFAULT_BRAND = "#1b4c8c"
-POSTER_FORMATS = [Poster.Format.SQUARE, Poster.Format.PORTRAIT, Poster.Format.SQUARE]
+# Layout and size of each of the three posters (DEC-034).
+POSTER_DESIGNS = [("spotlight", Poster.Format.FEED), ("split", Poster.Format.SQUARE),
+                  ("story", Poster.Format.PORTRAIT)]
 FINISHED_ANALYSIS = (WebsiteAnalysis.Status.COMPLETED, WebsiteAnalysis.Status.PARTIAL)
 
 
@@ -213,6 +216,18 @@ def _read(field):
         return handle.read()
 
 
+def business_name(pack):
+    for fact in pack.facts:
+        if fact["key"] == FactKey.BUSINESS_NAME:
+            return fact["value"]
+    return pack.project.business_name or pack.project.name
+
+
+def _chips(pack):
+    offers = [f["value"] for f in pack.facts if f["key"] == FactKey.OFFERING]
+    return [o for o in offers if len(o.split()) <= 4][:3]
+
+
 def _stage_posters(pack):
     project = pack.project
     texts = pack.poster_texts
@@ -222,15 +237,16 @@ def _stage_posters(pack):
     logo = _logo(project)
     logo_bytes = _read(logo.file) if logo else None
     color = _brand_color(project)
+    name = business_name(pack)
     pack.posters.clear()
     for index, text in enumerate(texts[:3]):
         photo = photos[index % len(photos)] if photos else None
-        fmt = POSTER_FORMATS[index % len(POSTER_FORMATS)]
+        layout, fmt = POSTER_DESIGNS[index % len(POSTER_DESIGNS)]
         width, height = Poster.SIZES[fmt]
-        content = render_poster(
-            size=(width, height), headline=text["headline"], subtext=text.get("subtext", ""),
-            call_to_action=text.get("call_to_action", ""), brand_color=color,
-            photo_bytes=_read(photo.file) if photo else None, logo_bytes=logo_bytes,
+        content = render_designed_poster(
+            layout, (width, height), headline=text["headline"], subtext=text.get("subtext", ""),
+            cta=text.get("call_to_action", ""), brand_color=color, name=name,
+            photo_bytes=_read(photo.file) if photo else None, logo_bytes=logo_bytes, chips=_chips(pack),
         )
         poster = Poster(project=project, script=pack.script, background=photo, logo=logo, format=fmt,
                         headline=text["headline"][:120], subtext=(text.get("subtext") or "")[:200],
@@ -248,6 +264,7 @@ def _stage_video(pack):
             _note(pack, "The video could not be made on this server right now. Your posters and posts are ready.")
             return
         plan = build_plan(pack.script, images=_photos(project)[:4], captions=True, end_card=True)
+        plan.update(style="designed", brand_color=_brand_color(project), brand_name=business_name(pack))
         try:
             check_plan(plan)
         except PlanError as exc:

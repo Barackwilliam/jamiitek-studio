@@ -1,7 +1,9 @@
 import functools
+import io
 import shutil
 import tempfile
 import threading
+import zipfile
 from datetime import timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -112,9 +114,21 @@ class FullPackTests(PackTestCase):
 
         self.client.force_login(self.user)
         page = self.client.get(pack.get_absolute_url())
-        self.assertContains(page, "Your content is ready")
+        self.assertContains(page, "Your content for Mama Neema Catering")
         self.assertContains(page, "Posts to copy")
         self.assertContains(page, "<video", html=False)
+        self.assertContains(page, "Feed 4:5")
+
+        zipped = self.client.get(reverse("content_packs:download", args=[project.pk, pack.pk]))
+        self.assertEqual(zipped["Content-Type"], "application/zip")
+        names = zipfile.ZipFile(io.BytesIO(zipped.content)).namelist()
+        self.assertIn("posts.txt", names)
+        self.assertIn("video.mp4", names)
+        self.assertEqual(len([n for n in names if n.startswith("poster-")]), 3)
+
+        stranger = get_user_model().objects.create_user("stranger", password="x-long-pass-3")
+        self.client.force_login(stranger)
+        self.assertEqual(self.client.get(reverse("content_packs:download", args=[project.pk, pack.pk])).status_code, 404)
 
     def test_unreadable_website_without_details_fails_clearly(self):
         project = Project.objects.create(owner=self.user, name="Gone",

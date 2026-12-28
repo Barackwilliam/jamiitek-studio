@@ -108,6 +108,9 @@ def run_render(render):
         brand = ProfileFact.objects.filter(profile__project=project, key=FactKey.BRAND_COLOR,
                                            status=ProfileFact.Status.CONFIRMED).first()
         brand_color = brand.value if brand and len(brand.value) == 7 else DEFAULT_BRAND_COLOR
+        style = render.plan.get("style", "classic")
+        if style == "designed" and len(render.plan.get("brand_color", "")) == 7:
+            brand_color = render.plan["brand_color"]
 
         music_path = _local_path(render.music.file, workdir) if render.music else None
         voice_path = _local_path(render.voiceover.file, workdir) if render.voiceover else None
@@ -119,7 +122,8 @@ def run_render(render):
             end_card_text=render.plan.get("end_card_text", "") if end_card else "",
             music_path=music_path, voice_path=voice_path,
             voice_duration=render.voiceover.duration if render.voiceover else None,
-            progress=progress,
+            progress=progress, style=style, brand_name=render.plan.get("brand_name", ""),
+            chip_logo_bytes=_read(logo.file) if (logo and style == "designed") else None,
         )
         render.file.save("video.mp4", ContentFile(data), save=False)
         render.width, render.height = info["width"], info["height"]

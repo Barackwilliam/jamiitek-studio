@@ -41,11 +41,13 @@ def project_create(request):
 def project_detail(request, pk):
     project = _get_owned_project(request, pk)
     latest_analysis = project.analyses.first()
+    latest_pack = project.content_packs.first()
     return render(
         request,
         "projects/project_detail.html",
         {"project": project, "latest_analysis": latest_analysis,
-         "latest_pack": project.content_packs.first(), "pack_form": StartPackForm()},
+         "latest_pack": latest_pack, "pack_form": StartPackForm(),
+         "latest_posters": list(latest_pack.posters.order_by("id")[:3]) if latest_pack else []},
     )
 
 

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{{ project.name }} · JamiiTek{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/pack.css' %}">{% endblock %}
 
 {% block content %}
 <p><a href="{% url 'projects:list' %}">&larr; {% translate "My projects" %}</a></p>
@@ -11,9 +13,19 @@
 </div>
 
 {% if latest_pack and latest_pack.is_active %}
-  <p class="notice"><a href="{{ latest_pack.get_absolute_url }}">{% translate "Your content is being made. See progress" %} &rarr;</a></p>
+  <a class="pk-latest" href="{{ latest_pack.get_absolute_url }}">
+    <span class="pk-latest__spin" aria-hidden="true"></span>
+    <span class="pk-latest__text"><b>{% translate "Your content is being made" %}</b><small>{{ latest_pack.get_stage_display }}…</small></span>
+    <span class="button button-small">{% translate "See progress" %}</span>
+  </a>
 {% else %}
-  {% if latest_pack %}<p class="notice"><a href="{{ latest_pack.get_absolute_url }}">{% translate "See your latest content" %} &rarr;</a></p>{% endif %}
+  {% if latest_pack and latest_pack.status == "completed" %}
+  <a class="pk-latest" href="{{ latest_pack.get_absolute_url }}">
+    <span class="pk-latest__thumbs" aria-hidden="true">{% for poster in latest_posters %}<img src="{{ poster.file_url }}" alt="" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy">{% endfor %}</span>
+    <span class="pk-latest__text"><b>{% translate "Your latest content is ready" %}</b><small>{{ latest_pack.created_at|date:"j M Y, H:i" }}</small></span>
+    <span class="button button-small">{% translate "Open" %}</span>
+  </a>
+  {% endif %}
   {% include "content_packs/includes/start_form.html" with form=pack_form %}
 {% endif %}
 
@@ -28,7 +40,7 @@
   <dd class="prewrap">{{ project.business_details|default:_("Not provided") }}</dd>
 </dl>
 
-<h2 class="pack-advanced">{% translate "Step-by-step tools" %}</h2>
+<h2 class="pk-advanced">{% translate "Step-by-step tools" %}</h2>
 <p class="muted">{% translate "Prefer to do it yourself? Each part of the studio is here too." %}</p>
 
 <section class="notice" aria-labelledby="analysis-heading">

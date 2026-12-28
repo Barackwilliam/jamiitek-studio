@@ -124,8 +124,9 @@ class Poster(models.Model):
         SQUARE = "square", "Square 1:1 (1080 × 1080)"
         PORTRAIT = "portrait", "Vertical 9:16 (1080 × 1920)"
         LANDSCAPE = "landscape", "Horizontal 16:9 (1920 × 1080)"
+        FEED = "feed", "Feed 4:5 (1080 × 1350)"
 
-    SIZES = {"square": (1080, 1080), "portrait": (1080, 1920), "landscape": (1920, 1080)}
+    SIZES = {"square": (1080, 1080), "portrait": (1080, 1920), "landscape": (1920, 1080), "feed": (1080, 1350)}
 
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="posters")
     script = models.ForeignKey("marketing_content.ContentDraft", on_delete=models.SET_NULL,
@@ -155,3 +156,9 @@ class Poster(models.Model):
 
     def file_url(self):
         return reverse("creative_assets:poster_file", args=[self.project_id, self.pk])
+
+    @property
+    def size_label(self):
+        """Where this shape is used, for the content pack page."""
+        return {"feed": "Feed 4:5", "square": "Square 1:1", "portrait": "Status 9:16",
+                "landscape": "Wide 16:9"}.get(self.format, self.get_format_display())

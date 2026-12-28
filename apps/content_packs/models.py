@@ -89,6 +89,14 @@ class ContentPack(models.Model):
     def get_absolute_url(self):
         return reverse("content_packs:detail", args=[self.project_id, self.pk])
 
+    @property
+    def percent(self):
+        """Rough progress for the meter: finished stages, plus half of the current one."""
+        if self.status == self.Status.COMPLETED:
+            return 100
+        index = self.STAGE_ORDER.index(self.stage) if self.stage in self.STAGE_ORDER else 0
+        return min(95, int((index + 0.5) / (len(self.STAGE_ORDER) - 1) * 100))
+
     def progress_steps(self):
         """The visible stages with done / current / waiting marks, for the progress list."""
         current = self.STAGE_ORDER.index(self.stage) if self.stage in self.STAGE_ORDER else 0

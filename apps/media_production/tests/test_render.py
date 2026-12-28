@@ -80,6 +80,16 @@ class RenderTests(SimpleTestCase):
         self.assertEqual(steps[0], "Rendering scene 1 of 3")
         self.assertEqual(steps[-1], "Checking the finished video")
 
+    def test_designed_style_renders_valid_video(self):
+        data, info = self.render(
+            [scene(2, photo_bytes=image_bytes("JPEG"), animate=True), scene(2)],
+            end_card_text="Piga 0712 345 678", style="designed", brand_name="Mama Neema Catering",
+            chip_logo_bytes=image_bytes("PNG", size=(200, 200), mode="RGBA", color=(0, 90, 60, 255)),
+        )
+        self.assertEqual(info["scenes"], 3)
+        self.assertEqual(check_video(self.save(data), width=120, height=214, duration=info["duration"],
+                                     has_audio=False), [])
+
     def test_music_and_voiceover_are_mixed(self):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
