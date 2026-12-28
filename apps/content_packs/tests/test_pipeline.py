@@ -215,3 +215,25 @@ class PackViewTests(PackTestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.get(pack.get_absolute_url()).status_code, 404)
         self.assertEqual(self.client.post(self.start_url(), {"language": "sw", "consent": "on"}).status_code, 404)
+
+
+class ProgressivePackPageTests(PackTestCase):
+    def test_posters_show_while_the_video_is_still_being_made(self):
+        from django.core.files.base import ContentFile
+        from apps.creative_assets.models import Poster
+
+        project = Project.objects.create(owner=self.user, name="Duka")
+        pack = ContentPack.objects.create(project=project, language="sw", consent=True,
+                                          status=ContentPack.Status.RUNNING, stage=ContentPack.Stage.VIDEO,
+                                          captions=[{"text": "Karibu Duka", "hashtags": ["duka"]}])
+        poster = Poster(project=project, format="square", headline="Karibu", width=1080, height=1080)
+        poster.file.save("p.jpg", ContentFile(image_bytes("JPEG")), save=False)
+        poster.save()
+        pack.posters.add(poster)
+        self.client.force_login(self.user)
+        page = self.client.get(pack.get_absolute_url())
+        self.assertContains(page, "Making your content")
+        self.assertContains(page, "while the video is being made")
+        self.assertContains(page, poster.file_url())
+        self.assertContains(page, "Karibu Duka")
+        self.assertContains(page, 'content="15"')

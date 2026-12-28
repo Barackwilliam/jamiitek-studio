@@ -651,3 +651,4 @@ Decisions should remain stable enough to support consistent development but flex
 - A poster saved from a pack's studio page is added to that pack, so it is in "Download all". Pack posters and library posters open in the studio; "Design a new poster" on the pack page and "Design a poster" in the library start a new one.
 - `Poster` gains `layout`, `design` and `updated_at` (added to poster links so browsers show the new picture at once).
 - No new service or cost (DEC-016). The old server-side poster form stays for now under its existing address.
+- Pack page: posters and posts are shown (download, edit, copy) as soon as they are made, while the video is still being rendered; the page then refreshes every 15 seconds instead of 4. On the free server the video can take many minutes.
