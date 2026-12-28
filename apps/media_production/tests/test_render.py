@@ -30,8 +30,9 @@ class PlanTests(SimpleTestCase):
         for aspect in ("portrait", "square", "landscape"):
             self.assertTrue(all(side % 2 == 0 for side in frame_size(aspect, TEST_PROFILE)))
 
-    def test_total_duration_accounts_for_crossfades(self):
-        self.assertEqual(total_duration([scene(4), scene(5), scene(3)]), 11.0)
+    def test_total_duration_is_the_sum_of_scenes(self):
+        # Scenes dip to the brand colour inside their own time, so nothing overlaps.
+        self.assertEqual(total_duration([scene(4), scene(5), scene(3)]), 12.0)
 
     def test_invalid_plans(self):
         cases = [
@@ -49,7 +50,7 @@ class PlanTests(SimpleTestCase):
         with self.assertRaises(PlanError) as ctx:
             validate_plan([scene(5), scene(5)], voice_duration=20)
         self.assertIn("voice-over", ctx.exception.message)
-        self.assertEqual(validate_plan([scene(5), scene(5)], voice_duration=9), 9.5)
+        self.assertEqual(validate_plan([scene(5), scene(5)], voice_duration=9), 10.0)
 
 
 @requires_ffmpeg
@@ -74,9 +75,9 @@ class RenderTests(SimpleTestCase):
             end_card_text="Piga 0712 345 678", progress=steps.append,
         )
 
-        self.assertEqual(info, {"width": 120, "height": 214, "duration": 7.0, "scenes": 3, "has_audio": False})
+        self.assertEqual(info, {"width": 120, "height": 214, "duration": 8.0, "scenes": 3, "has_audio": False})
         path = self.save(data)
-        self.assertEqual(check_video(path, width=120, height=214, duration=7.0, has_audio=False), [])
+        self.assertEqual(check_video(path, width=120, height=214, duration=8.0, has_audio=False), [])
         self.assertEqual(steps[0], "Rendering scene 1 of 3")
         self.assertEqual(steps[-1], "Checking the finished video")
 

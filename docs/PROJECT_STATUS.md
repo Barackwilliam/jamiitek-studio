@@ -554,6 +554,14 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - The prompt now asks for service names in the chosen language, keeping only names, phone numbers, emails and addresses as written. Without the AI, Kiswahili headlines use Kiswahili words and the website's own words stay in the smaller text.
 - Tests: `content_packs/tests/test_writing.py` (request limits and reasoning; one wait on a rate limit then the AI answer; a second limit falls back). Full suite: 470 tests OK, 3 skipped.
 
+### 4.20 Fix record: server video stopped at "joining scenes" on the free plan
+
+- Date: 2026-12-28. Branch `claude/server-video-memory`.
+- Seen live twice: the pack video stayed at "Joining scenes and adding sound" for 30+ minutes, then failed as stale.
+- Measured locally for a 4-scene designed video at 540×960: each scene clip peaks at about 146 MB; the old cross-fade join decoded every clip at once and peaked at about 275 MB with 7.4 s of CPU. With gunicorn and the worker in the same 512 MB container, the join most likely ran out of memory and stopped the service.
+- Change (`media_production/render.py`): scenes now dip to the brand colour for 0.25 s at each join inside their own clip, and the join copies the clips without encoding them again (concat, `-c:v copy`); only music or voice is encoded. The join now peaks at about 54 MB with 0.1 s of CPU. Videos are 0.5 s longer per join, because scenes no longer overlap.
+- Tests: duration expectations updated; full suite with `DJANGO_DEBUG=true`: 470 tests OK, 3 skipped. Frames around a join checked by eye.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

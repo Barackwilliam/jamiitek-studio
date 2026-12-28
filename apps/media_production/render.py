@@ -3,8 +3,12 @@
 Steps, all inside a temporary folder that is always removed:
 1. For each scene, draw the background and the text layer with Pillow.
 2. Render each scene to a short clip: the background zooms slowly while
-   the text layer stays still (one FFmpeg run per scene keeps memory low).
-3. Join the clips with short cross-fades and add music and/or voice-over.
+   the text layer stays still, and the clip dips to the brand colour at its
+   joins (one FFmpeg run per scene keeps memory low).
+3. Join the clips without encoding them again, and add music and/or
+   voice-over. Joining with cross-fades decoded every clip at once and needed
+   about 275 MB, which with the web server and worker went past the 512 MB of
+   Render's free plan and stopped the whole service mid-video.
 4. Check the result with FFprobe and a full decode before accepting it.
 """
 
@@ -18,7 +22,8 @@ from django.conf import settings
 from .ffmpeg import FFmpegError, check_video, ffmpeg
 from .frames import background_layer, designed_end_card, designed_text_layer, end_card, text_layer
 
-FADE_SECONDS = 0.5
+# Each clip fades to and from the brand colour at a join.
+DIP_SECONDS = 0.25
 MIN_SCENE_SECONDS = 2
 MAX_SCENE_SECONDS = 15
 MAX_TOTAL_SECONDS = 120
@@ -51,7 +56,7 @@ def frame_size(aspect, profile):
 
 
 def total_duration(scenes):
-    return sum(s["duration"] for s in scenes) - FADE_SECONDS * max(0, len(scenes) - 1)
+    return float(sum(s["duration"] for s in scenes))
 
 
 class PlanError(ValueError):
@@ -77,7 +82,7 @@ def validate_plan(scenes, voice_duration=None):
     return total
 
 
-def _render_scene(index, scene, size, profile, workdir):
+def _render_scene(index, scene, size, profile, workdir, *, dip_in=False, dip_out=False, color="black"):
     width, height = size
     background = workdir / f"bg{index}.jpg"
     overlay = workdir / f"text{index}.png"
@@ -93,6 +98,14 @@ def _render_scene(index, scene, size, profile, workdir):
                  f"[bg][o]overlay=x=0:y='max(0,(0.45-t)/0.45*{rise})',format=yuv420p[v]")
     else:
         place = "[bg][1:v]overlay=0:0,format=yuv420p[v]"
+    dips = []
+    if dip_in:
+        dips.append(f"fade=t=in:st=0:d={DIP_SECONDS}:color={color}")
+    if dip_out:
+        dips.append(f"fade=t=out:st={scene['duration'] - DIP_SECONDS:.3f}:d={DIP_SECONDS}:color={color}")
+    if dips:
+        # The fades work in another pixel format, so convert back for players.
+        place = place[: -len("[v]")] + "," + ",".join(dips) + ",format=yuv420p[v]"
     ffmpeg([
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(background),
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(overlay),
@@ -108,22 +121,14 @@ def _render_scene(index, scene, size, profile, workdir):
     return clip
 
 
-def _join(clips, scenes, music, voice, output, profile, total):
-    inputs = []
-    for clip in clips:
-        inputs += ["-i", str(clip)]
+def _join(clips, music, voice, output, total, workdir):
+    """Join same-format clips without encoding them again; add sound if any."""
+    listing = workdir / "clips.txt"
+    listing.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
+    inputs = ["-f", "concat", "-safe", "0", "-i", str(listing)]
     filters = []
-    last = "0:v"
-    offset = 0.0
-    for i in range(1, len(clips)):
-        offset += scenes[i - 1]["duration"] - FADE_SECONDS
-        label = f"x{i}"
-        filters.append(f"[{last}][{i}:v]xfade=transition=fade:duration={FADE_SECONDS}:offset={offset:.3f}[{label}]")
-        last = label
-    filters.append(f"[{last}]format=yuv420p[v]" if len(clips) > 1 else "[0:v]format=yuv420p[v]")
-
     audio_labels = []
-    next_input = len(clips)
+    next_input = 1
     if music:
         inputs += ["-stream_loop", "-1", "-i", str(music)]
         volume = MUSIC_VOLUME_WITH_VOICE if voice else MUSIC_VOLUME_ALONE
@@ -141,12 +146,19 @@ def _join(clips, scenes, music, voice, output, profile, total):
     elif audio_labels:
         filters.append(f"{audio_labels[0]}anull[a]")
 
-    args = [*inputs, "-filter_complex", ";".join(filters), "-map", "[v]"]
+    args = [*inputs]
+    if filters:
+        args += ["-filter_complex", ";".join(filters)]
+    args += ["-map", "0:v", "-c:v", "copy"]
     if audio_labels:
         args += ["-map", "[a]", "-c:a", "aac", "-b:a", "128k", "-ar", "44100"]
-    args += ["-t", f"{total:.3f}", "-c:v", "libx264", "-preset", profile.preset, "-crf", str(profile.crf),
-             "-threads", str(settings.FFMPEG_THREADS), "-movflags", "+faststart", str(output)]
-    ffmpeg(args, timeout=900)
+    args += ["-t", f"{total:.3f}", "-movflags", "+faststart", str(output)]
+    ffmpeg(args, timeout=300)
+
+
+def _ffmpeg_color(value):
+    value = (value or "").strip().lstrip("#")
+    return "0x" + value if len(value) == 6 and all(c in "0123456789abcdefABCDEF" for c in value) else "black"
 
 
 def render_video(plan, *, profile, aspect, brand_color, logo_bytes=None, end_card_text="",
@@ -192,14 +204,16 @@ def render_video(plan, *, profile, aspect, brand_color, logo_bytes=None, end_car
     workdir = Path(tempfile.mkdtemp(prefix="jamiitek-tmp-render-"))
     try:
         clips = []
+        last = len(scenes) - 1
         for index, scene in enumerate(scenes):
             if progress:
                 progress(f"Rendering scene {index + 1} of {len(scenes)}")
-            clips.append(_render_scene(index, scene, size, profile, workdir))
+            clips.append(_render_scene(index, scene, size, profile, workdir, dip_in=index > 0,
+                                       dip_out=index < last, color=_ffmpeg_color(brand_color)))
         if progress:
             progress("Joining scenes and adding sound")
         output = workdir / "video.mp4"
-        _join(clips, scenes, music_path, voice_path, output, profile, total)
+        _join(clips, music_path, voice_path, output, total, workdir)
         if progress:
             progress("Checking the finished video")
         problems = check_video(output, width=size[0], height=size[1], duration=total,

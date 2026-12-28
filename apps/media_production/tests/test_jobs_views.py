@@ -114,9 +114,9 @@ class RunRenderTests(VideoTestCase):
             video = run_render(claim_next_render())
 
         self.assertEqual(video.status, VideoRender.Status.COMPLETED, video.error_message)
-        self.assertEqual((video.width, video.height, video.duration), (214, 120, 7.0))
+        self.assertEqual((video.width, video.height, video.duration), (214, 120, 8.0))
         path = Path(self.media_root) / video.file.name
-        self.assertEqual(check_video(path, width=214, height=120, duration=7.0, has_audio=True), [])
+        self.assertEqual(check_video(path, width=214, height=120, duration=8.0, has_audio=True), [])
         # Only the stored files remain; temporary render folders are removed.
         self.assertFalse(list(Path(tempfile.gettempdir()).glob("jamiitek-tmp-*")))
 
