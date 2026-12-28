@@ -546,6 +546,14 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Manual: in a real Chromium (Qt WebEngine, Chromium 87): the pack's script loads as 4 scenes and an end card; the preview plays; "Make video" recorded a 19-second 720×1280 WebM in about 20 seconds; Save stored it and set it as the pack video; frames checked by eye (texts, crossfade, end card).
 - Live check of the first one-click run (jamiitek.com, Dec 28): texts and 3 posters in about a minute; the FFmpeg video stayed at "joining scenes" for more than 30 minutes on the free plan.
 
+### 4.19 Fix record: Kiswahili content pack came out with English texts
+
+- Date: 2026-12-28. Branch `claude/pack-language`.
+- Seen live: a Kiswahili pack for jamiitek.com showed the fact-only texts ("Website Development", "Karibu JamiiTek."), so the AI answer was not used.
+- Likely causes, both fixed: (1) the pack asked for at most 2,048 tokens and sent no reasoning setting, so a reasoning model such as gpt-oss could stop at the limit before finishing the Kiswahili JSON; it now asks for `AI_PACK_MAX_OUTPUT_TOKENS` (4,096) and uses `AI_TEXT_REASONING_EFFORT`. (2) The automatic website report uses the same free per-minute quota just before the pack; the pack now waits once (the provider's Retry-After, else 30 s, at most `AI_REPORT_MAX_RATE_WAIT`) and tries again.
+- The prompt now asks for service names in the chosen language, keeping only names, phone numbers, emails and addresses as written. Without the AI, Kiswahili headlines use Kiswahili words and the website's own words stay in the smaller text.
+- Tests: `content_packs/tests/test_writing.py` (request limits and reasoning; one wait on a rate limit then the AI answer; a second limit falls back). Full suite: 470 tests OK, 3 skipped.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:
