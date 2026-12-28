@@ -563,6 +563,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: duration expectations updated; full suite with `DJANGO_DEBUG=true`: 470 tests OK, 3 skipped. Frames around a join checked by eye.
 - Follow-up (branch `claude/video-pixel-range`): live, the first video after this change failed its check with "pixel format many players cannot show". Newer FFmpeg keeps the full range of JPEG photos (yuvj420p), and the copied join keeps whatever the clips have. Each clip now ends with `scale=out_range=tv,format=yuv420p`. Reproduced and checked with FFmpeg 9.0 (imageio-ffmpeg's build) as well as the local 6.1: media and pack tests pass with both.
 
+### 4.21 Verification record: videos as a test feature (DEC-037)
+
+- Date: 2026-12-28. Branch `claude/video-coming-soon`.
+- New: `VIDEO_KEEP_HOURS` (24), `VideoRender.expires_at`, `media_production.jobs.delete_expired_videos` (run by `run_worker` at start and every 15 minutes), template tags `video_badge`, `video_note`, `video_keep_hours`.
+- Tests: `media_production/tests/test_video_expiry.py` (old finished and failed videos and their files are deleted, a fresh one stays, a pack loses its link; a running video is never deleted; expiry counts from the last save; the worker deletes on start; pages show "Coming soon" and the deletion time).
+- Manual: Videos page and video studio checked in a real Chromium (badge and notice). Full suite: 475 tests OK, 3 skipped.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

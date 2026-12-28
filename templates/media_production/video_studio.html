@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static video_test %}
 
 {% block title %}{% translate "Video studio" %} · {{ project.name }} · JamiiTek{% endblock %}
 {% block main_class %}full ds-main{% endblock %}
@@ -8,10 +8,11 @@
 
 {% block content %}
 {{ data|json_script:"vs-data" }}
-<div class="ds vs" id="vs" data-saved="{% translate 'Saved' %}" data-saving="{% translate 'Saving the video…' %}" data-making="{% translate 'Making your video… keep this page open' %}" data-unsaved="{% translate 'Unsaved changes' %}" data-failed="{% translate 'Could not save. Try again.' %}" data-nosupport="{% translate 'This browser cannot make videos. Try Chrome on a phone or computer.' %}" data-ready="{% translate 'Video ready. Save it to keep it.' %}" data-scene="{% translate 'Scene' %}" data-end="{% translate 'End card' %}">
+{% video_keep_hours as keep %}
+<div class="ds vs" id="vs" data-saved="{% translate 'Saved' %}" data-saving="{% translate 'Saving the video…' %}" data-making="{% translate 'Making your video… keep this page open' %}" data-unsaved="{% translate 'Unsaved changes' %}" data-failed="{% translate 'Could not save. Try again.' %}" data-nosupport="{% translate 'This browser cannot make videos. Try Chrome on a phone or computer.' %}" data-ready="{% blocktranslate with hours=keep %}Video ready. Download it now: saved videos are deleted after {{ hours }} hours.{% endblocktranslate %}" data-scene="{% translate 'Scene' %}" data-end="{% translate 'End card' %}">
   <div class="ds-top">
     <a class="ds-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <div class="ds-title"><b>{% translate "Video studio" %}</b><small id="vs-status" aria-live="polite"></small></div>
+    <div class="ds-title"><b>{% translate "Video studio" %} {% video_badge %}</b><small id="vs-status" aria-live="polite"></small></div>
     <label class="ds-size"><span class="sr-only">{% translate "Shape" %}</span>
       <select id="vs-aspect">
         <option value="portrait">{% translate "Vertical 9:16" %}</option>
