@@ -25,7 +25,7 @@
     </ol>
   </section>
   {% if posters %}
-    <p class="pk-alert">{% translate "Your posters and posts are ready. You can download, edit and copy them now while the video is being made." %}</p>
+    <p class="pk-alert">{% translate "Your posters and posts are ready. You can download, edit and copy them now while the video is being made." %} <a href="{% url 'media_production:studio_new' project.pk %}?pack={{ pack.pk }}">{% translate "Or make the video yourself now in the video studio." %}</a></p>
     {% include "content_packs/includes/posters.html" %}
     {% if pack.captions %}<section class="pk-section">{% include "content_packs/includes/posts.html" %}</section>{% endif %}
   {% endif %}
@@ -67,14 +67,15 @@
       {% if video %}
         <div class="pk-phone"><video controls preload="metadata" playsinline src="{{ video.file_url }}#t=2.5" width="{{ video.width }}" height="{{ video.height }}"></video></div>
         <div class="pk-video-info">
-          <p>{% blocktranslate with seconds=video.duration|floatformat:0 %}{{ seconds }} seconds, vertical, for Reels, TikTok and WhatsApp Status. Add music in the app when you post it.{% endblocktranslate %}</p>
+          <p>{% blocktranslate with seconds=video.duration|floatformat:0 %}{{ seconds }} seconds, for Reels, TikTok and WhatsApp Status. Change any scene, words or music in the video studio.{% endblocktranslate %}</p>
           <div class="pk-actions">
             <a class="button button-small" href="{{ video.file_url }}" download>{% translate "Download video" %}</a>
-            {% if pack.script %}<a class="button button-small button-secondary" href="{{ pack.script.get_absolute_url }}">{% translate "Edit the words" %}</a>{% endif %}
+            <a class="button button-small button-secondary" href="{% url 'media_production:studio_edit' project.pk video.pk %}">{% translate "Edit video" %}</a>
           </div>
         </div>
       {% else %}
-        <p class="muted">{% translate "No video this time." %}{% if pack.script %} <a href="{{ pack.script.get_absolute_url }}">{% translate "Open the video script" %}</a>{% endif %}</p>
+        <p class="muted">{% translate "No video this time. Make one in the video studio: it is made on your phone or computer in about the length of the video." %}</p>
+        <a class="button button-small" href="{% url 'media_production:studio_new' project.pk %}?pack={{ pack.pk }}">{% translate "Make the video" %}</a>
       {% endif %}
     </div>
 

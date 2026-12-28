@@ -7,7 +7,8 @@
 <p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
 <div class="page-heading">
   <h1>{% translate "Videos" %}</h1>
-  {% if has_approved_script and ffmpeg_ready %}<a href="{% url 'media_production:create' project.pk %}" class="button">{% translate "Make a video" %}</a>{% endif %}
+  <a href="{% url 'media_production:studio_new' project.pk %}" class="button">{% translate "Open the video studio" %}</a>
+  {% if has_approved_script and ffmpeg_ready %}<a href="{% url 'media_production:create' project.pk %}" class="button button-secondary">{% translate "Make a video on the server" %}</a>{% endif %}
 </div>
 
 {% if not ffmpeg_ready %}

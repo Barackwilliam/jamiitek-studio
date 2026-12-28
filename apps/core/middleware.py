@@ -10,7 +10,8 @@ DEFAULT_CSP = "; ".join([
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self' data:",
-    "media-src 'self'",
+    # blob: lets the video studio play the video it just made in the browser before saving it (DEC-036).
+    "media-src 'self' blob:",
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",

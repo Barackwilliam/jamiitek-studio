@@ -81,7 +81,7 @@ def download(request, project_pk, pk):
         for number, poster in enumerate(pack.posters.order_by("id"), start=1):
             archive.writestr(f"poster-{number}-{poster.format}.jpg", _read(poster.file))
         if pack.video and pack.video.status == "completed" and pack.video.file:
-            archive.writestr("video.mp4", _read(pack.video.file))
+            archive.writestr(f"video.{pack.video.extension}", _read(pack.video.file))
         posts = []
         for number, caption in enumerate(pack.captions, start=1):
             tags = " ".join(f"#{t}" for t in caption.get("hashtags", []))

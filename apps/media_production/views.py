@@ -97,7 +97,7 @@ def video_detail(request, project_pk, pk):
 def video_file(request, project_pk, pk):
     video = get_object_or_404(VideoRender, pk=pk, project_id=project_pk, project__owner=request.user,
                               status=VideoRender.Status.COMPLETED)
-    return stream_private_file(request, video.file, f"video-{video.pk}-{video.aspect}-{video.quality}.mp4",
+    return stream_private_file(request, video.file, f"video-{video.pk}-{video.aspect}-{video.quality}.{video.extension}",
                    download=request.GET.get("download") == "1")
 
 
