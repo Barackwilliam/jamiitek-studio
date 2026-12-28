@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static video_test %}
 
 {% block title %}{% translate "Your content" %} · {{ project.name }} · JamiiTek{% endblock %}
 {% block extra_head %}{% if pack.is_active %}<meta http-equiv="refresh" content="{% if posters %}15{% else %}4{% endif %}">{% endif %}<link rel="stylesheet" href="{% static 'css/pack.css' %}"><script src="{% static 'js/pack.js' %}" defer></script>{% endblock %}
@@ -63,7 +63,8 @@
 
   <section class="pk-section pk-media" aria-labelledby="pk-video">
     <div>
-      <div class="pk-section__head"><h2 id="pk-video">{% translate "Video" %}</h2></div>
+      <div class="pk-section__head"><h2 id="pk-video">{% translate "Video" %} {% video_badge %}</h2></div>
+      {% video_note %}
       {% if video %}
         <div class="pk-phone"><video controls preload="metadata" playsinline src="{{ video.file_url }}#t=2.5" width="{{ video.width }}" height="{{ video.height }}"></video></div>
         <div class="pk-video-info">

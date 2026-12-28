@@ -11,6 +11,18 @@ from apps.core.worker import handlers
 logger = logging.getLogger(__name__)
 
 ERROR_PAUSE_SECONDS = 10
+# Old videos are deleted at start and then every so often (DEC-037).
+CLEANUP_EVERY_SECONDS = 15 * 60
+
+
+def _delete_expired_videos():
+    try:
+        from apps.media_production.jobs import delete_expired_videos
+
+        return delete_expired_videos()
+    except Exception:
+        logger.exception("Could not delete expired videos")
+        return 0
 
 
 class Command(BaseCommand):
@@ -66,9 +78,16 @@ class Command(BaseCommand):
             delete_old_guest_scans()
         except Exception:
             logger.exception("Could not delete old guest scans")
+        deleted = _delete_expired_videos()
+        if deleted:
+            self.stdout.write(f"Deleted {deleted} video(s) older than the keep time.")
+        last_cleanup = time.monotonic()
         self.stdout.write("Worker started. Press Ctrl+C to stop.")
         try:
             while True:
+                if time.monotonic() - last_cleanup >= CLEANUP_EVERY_SECONDS:
+                    _delete_expired_videos()
+                    last_cleanup = time.monotonic()
                 # Drop broken or expired database connections between rounds, as
                 # Django does between web requests. Never inside a transaction.
                 if not connection.in_atomic_block:

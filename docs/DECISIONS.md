@@ -663,6 +663,14 @@ Decisions should remain stable enough to support consistent development but flex
 - CSP: `media-src` also allows `blob:`, so the studio can play the video it has just made before it is saved.
 - The FFmpeg worker stays for the one-click pack and the server-side video form; the studio is the fast path. No new service or cost (DEC-016).
 
+### DEC-037: Videos Are a Test Feature, Kept for 24 Hours
+
+- Date: 2026-12-28
+- The owner decided (his words): leave the video work for now, mark it "under development" or "coming soon", because on a free server it will be hard to compete with large companies. Videos that are made are a test, are not kept, and are deleted within 24 hours whether or not they were downloaded. The studio's effort goes to posters, flyers, business cards, business profiles and celebration cards such as weddings.
+- Every video page (Videos, a video, the video studio, the pack's video section and the pack start form) shows a "Coming soon" badge and says that videos are a test and deleted after `VIDEO_KEEP_HOURS` (24) hours. A video's own page gives its deletion time.
+- The worker deletes finished or failed videos, record and file, once `VIDEO_KEEP_HOURS` have passed since they were finished (the last save in the studio), when it starts and every 15 minutes. A video still being made is never deleted. A pack that pointed to a deleted video simply has none.
+- Video making itself is unchanged: the browser studio, the one-click pack video and the server form still work.
+
 ### DEC-038: Flyers, Business Cards, Business Profile and Event Cards; the Owner Chooses What to Make
 
 - Date: 2026-12-28

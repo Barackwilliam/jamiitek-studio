@@ -266,6 +266,10 @@ MAX_AUDIO_BYTES = int(os.environ.get("MAX_AUDIO_BYTES", str(15 * 1024 * 1024)))
 # Largest image a user may upload or import.
 MAX_IMAGE_BYTES = int(os.environ.get("MAX_IMAGE_BYTES", str(8 * 1024 * 1024)))
 
+# Videos are a test feature for now (DEC-037): each one is deleted, file and
+# record, this many hours after it was finished.
+VIDEO_KEEP_HOURS = int(os.environ.get("VIDEO_KEEP_HOURS", "24"))
+
 
 # HTTPS and cookie security for non-debug environments
 # ------------------------------------------------------------------------------

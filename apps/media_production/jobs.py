@@ -6,8 +6,10 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.business_profiles.models import FactKey, ProfileFact
@@ -77,6 +79,24 @@ def fail_stale_renders():
         status=VideoRender.Status.RUNNING, started_at__lt=timezone.now() - STALE_AFTER
     ).update(status=VideoRender.Status.FAILED, error_code="interrupted",
              error_message="Rendering was interrupted. Please try again.", finished_at=timezone.now())
+
+
+def delete_expired_videos(now=None):
+    """Delete finished or failed videos older than VIDEO_KEEP_HOURS (DEC-037).
+
+    Videos are a test feature on the free server, so nothing is kept for long.
+    Deleting the record also deletes its file (signal in apps.py), and a
+    content pack that pointed to the video simply has none.
+    """
+    now = now or timezone.now()
+    cutoff = now - timedelta(hours=settings.VIDEO_KEEP_HOURS)
+    expired = VideoRender.objects.exclude(status__in=VideoRender.ACTIVE_STATUSES).filter(
+        Q(finished_at__lt=cutoff) | Q(finished_at__isnull=True, created_at__lt=cutoff))
+    count = 0
+    for video in expired.iterator():
+        video.delete()
+        count += 1
+    return count
 
 
 def _read(field):

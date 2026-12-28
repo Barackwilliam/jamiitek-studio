@@ -1,5 +1,7 @@
 import hashlib
+from datetime import timedelta
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import models
 from django.urls import reverse
@@ -115,6 +117,13 @@ class VideoRender(models.Model):
     @property
     def is_active(self):
         return self.status in self.ACTIVE_STATUSES
+
+    @property
+    def expires_at(self):
+        """When the video is deleted (DEC-037), or None while it is being made."""
+        if self.is_active:
+            return None
+        return (self.finished_at or self.created_at) + timedelta(hours=settings.VIDEO_KEEP_HOURS)
 
     @property
     def waiting_too_long(self):

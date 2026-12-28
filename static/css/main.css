@@ -2239,6 +2239,10 @@ details summary {
 .site-foot a { color: var(--gold); text-decoration: none; font-weight: 600; }
 .site-foot a:hover { text-decoration: underline; }
 
+/* Videos are a test feature for now (DEC-037). */
+.badge-soon { background: #fff4e0; border-color: #f5a623; color: #8a5300; vertical-align: middle; margin-left: .4rem; }
+.soon-note { margin: .4rem 0 1rem; padding: .55rem .8rem; border-left: 3px solid #f5a623; background: #fff8ec; border-radius: 8px; color: #5c4210; font-size: .9rem; }
+
 /* "Next: choose what to create" link on the website report and project page (DEC-038). */
 .an-next { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 1.5rem; padding: 1rem 1.1rem; border-radius: var(--radius);
   text-decoration: none; color: var(--ink-text); background: linear-gradient(120deg, var(--ink) 0%, #1b4c8c 100%);
