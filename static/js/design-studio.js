@@ -163,96 +163,113 @@
     spotlight: async function () {
       var w = words(), m = 64, u = W / 1080, items = [makeBg(grad(mix(DEEP, BRAND, 0.45), DEEP))];
       items.push(chip({ left: m, top: m }));
-      var blockH = 44 + 200 + (w.sub ? 90 : 0) + (w.cta ? 130 : 0);
-      var card = { x: m, y: m + 108, w: W - 2 * m, h: H - m - blockH - 36 - (m + 108) };
+      var head = text(w.head, { left: m, width: W - 2 * m, fontFamily: "Sora", fontWeight: 800,
+        fontSize: 88 * u, fill: WHITE, lineHeight: 1.05, name: "Headline" });
+      var sub = w.sub ? text(w.sub, { left: m, width: W - 2 * m, fontSize: 34 * u, fill: mix(WHITE, BRAND, 0.22), lineHeight: 1.3, name: "Supporting text" }) : null;
+      var btn = w.cta ? button(w.cta, { left: m, fill: WHITE, fontSize: 36 * u }) : null;
+      var blockH = 44 + head.height + (sub ? 24 + sub.height : 0) + (btn ? 36 + btn.height : 0);
+      var top = m + 108 * u;
+      var card = { x: m, y: top, w: W - 2 * m, h: Math.max(H * 0.25, H - m - blockH - 40 - top) };
       var ph = await photoInto(card, 40);
       ph.shadow = shadow(40, 24, 0.4);
       items.push(ph);
       var y = card.y + card.h + 40;
       items.push(accentBar(m, y));
-      var head = text(w.head, { left: m, top: y + 44, width: W - 2 * m, fontFamily: "Sora", fontWeight: 800,
-        fontSize: 88 * u, fill: WHITE, lineHeight: 1.05, name: "Headline" });
-      items.push(head);
-      var yy = y + 44 + 200;
-      if (w.sub) items.push(text(w.sub, { left: m, top: yy - 90, width: W - 2 * m, fontSize: 34 * u, fill: mix(WHITE, BRAND, 0.22), name: "Supporting text" }));
-      if (w.cta) items.push(button(w.cta, { left: m, top: yy + (w.sub ? 10 : -60), fill: WHITE, fontSize: 36 * u }));
+      y += 44; head.set({ top: y }); items.push(head); y += head.height;
+      if (sub) { y += 24; sub.set({ top: y }); items.push(sub); y += sub.height; }
+      if (btn) { btn.set({ top: y + 36 }); items.push(btn); }
       return items;
     },
     split: async function () {
-      var w = words(), m = 64, u = W / 1080, bar = 132, items = [makeBg(PAPER)];
+      var w = words(), m = 64, u = W / 1080, bar = 132 * u, items = [makeBg(PAPER)];
       items.push(new fabric.Circle({ left: W * 0.40, top: -H * 0.30, radius: W * 0.5, fill: mix(BRAND, WHITE, 0.84),
         name: "Soft shape", scaleY: (H * 0.96) / W }));
-      items.push(chip({ left: m, top: m, height: 68, dark: true }));
-      var d = Math.round(W * 0.54), cx = W - d * 0.42, cy = (H - bar) * 0.47;
+      items.push(chip({ left: m, top: m, height: 68 * u, dark: true }));
+      var d = Math.round(Math.min(W * 0.54, (H - bar) * 0.62)), cx = W - d * 0.42, cy = (H - bar) * 0.47;
       items.push(new fabric.Circle({ radius: d / 2 + 16, left: cx - d / 2 - 16, top: cy - d / 2 - 16, fill: BRAND,
         shadow: shadow(30, 16, 0.3), name: "Photo ring" }));
       items.push(await photoInto({ x: cx - d / 2, y: cy - d / 2, w: d, h: d }, 0, true));
-      items.push(new fabric.Circle({ radius: 27, left: cx - d / 2 + 14, top: cy + d / 2 - 70, fill: GOLD, stroke: PAPER, strokeWidth: 6, name: "Dot" }));
-      var tw = cx - d / 2 - 16 - m - 36;
-      items.push(text(w.head, { left: m, top: cy - 120, width: tw, fontFamily: "Sora", fontWeight: 800, fontSize: 76 * u,
-        lineHeight: 1.05, fill: INK, name: "Headline" }));
-      items.push(new fabric.Rect({ left: m, top: cy + 60, width: 80, height: 10, rx: 5, ry: 5, fill: BRAND, name: "Accent" }));
-      if (w.sub) items.push(text(w.sub, { left: m, top: cy + 100, width: tw, fontSize: 30 * u, fill: MUTED, name: "Supporting text" }));
+      items.push(new fabric.Circle({ radius: 27 * u, left: cx - d / 2 + 14, top: cy + d / 2 - 70 * u, fill: GOLD, stroke: PAPER, strokeWidth: 6, name: "Dot" }));
+      var tw = Math.max(W * 0.3, cx - d / 2 - 16 - m - 36);
+      var head = text(w.head, { left: m, width: tw, fontFamily: "Sora", fontWeight: 800, fontSize: 76 * u, lineHeight: 1.05, fill: INK, name: "Headline" });
+      var sub = w.sub ? text(w.sub, { left: m, width: tw, fontSize: 30 * u, fill: MUTED, lineHeight: 1.35, name: "Supporting text" }) : null;
+      var block = head.height + 52 + (sub ? sub.height : 0);
+      var y = Math.max(m + 110 * u, cy - block / 2);
+      head.set({ top: y }); items.push(head); y += head.height;
+      items.push(new fabric.Rect({ left: m, top: y + 18, width: 80, height: 10, rx: 5, ry: 5, fill: BRAND, name: "Accent" }));
+      y += 52;
+      if (sub) { sub.set({ top: y }); items.push(sub); }
       var x = m;
       (D.chips || []).slice(0, 3).forEach(function (c) {
-        var p = pill(c, { left: x, top: H - bar - 40 - 62, fontSize: 28 * u });
+        var p = pill(c, { left: x, top: H - bar - 40 - 62 * u, fontSize: 28 * u });
         if (x + p.width <= W - m) { items.push(p); x += p.width + 14; }
       });
       items.push(new fabric.Rect({ left: 0, top: H - bar, width: W, height: bar, fill: DEEP, name: "Contact bar" }));
-      if (w.cta) items.push(text(w.cta, { left: m, top: H - bar + (bar - 54) / 2, width: W - 2 * m, fontFamily: "Sora",
-        fontWeight: 700, fontSize: 46 * u, fill: WHITE, name: "Contact" }));
+      if (w.cta) {
+        var c = text(w.cta, { left: m, width: W - 2 * m, fontFamily: "Sora", fontWeight: 700, fontSize: 46 * u, fill: WHITE, name: "Contact" });
+        c.set({ top: H - bar + (bar - c.height) / 2 }); items.push(c);
+      }
       return items;
     },
     story: async function () {
       var w = words(), m = 64, u = W / 1080, items = [makeBg(DEEP)];
-      var ph = await photoInto({ x: 0, y: 0, w: W, h: H * 0.68 }, 0);
-      items.push(ph);
+      items.push(await photoInto({ x: 0, y: 0, w: W, h: H * 0.68 }, 0));
       items.push(new fabric.Rect({ left: 0, top: H * 0.28, width: W, height: H * 0.41, name: "Fade",
         fill: new fabric.Gradient({ type: "linear", coords: { x1: 0, y1: 0, x2: 0, y2: H * 0.41 },
           colorStops: [{ offset: 0, color: "rgba(0,0,0,0)" }, { offset: 1, color: DEEP }] }) }));
-      items.push(chip({ left: m, top: 90, height: 80 }));
-      var cardH = 120 + 330 * u + (w.sub ? 110 : 0) + (w.cta ? 130 : 0);
-      var top = H - 170 - cardH;
-      items.push(new fabric.Rect({ left: m, top: top, width: W - 2 * m, height: cardH, rx: 44, ry: 44,
+      items.push(chip({ left: m, top: 90 * u, height: 80 * u }));
+      var pad = 60, inner = W - 2 * m - 2 * pad, x = m + pad;
+      var head = text(w.head, { left: x, width: inner, fontFamily: "Sora", fontWeight: 800, fontSize: 100 * u, fill: WHITE, lineHeight: 1.05, name: "Headline" });
+      var sub = w.sub ? text(w.sub, { left: x, width: inner, fontSize: 40 * u, fill: mix(WHITE, BRAND, 0.18), lineHeight: 1.3, name: "Supporting text" }) : null;
+      var btn = w.cta ? button(w.cta, { left: x, fontSize: 38 * u }) : null;
+      var blockH = 44 + head.height + (sub ? 24 + sub.height : 0) + (btn ? 36 + btn.height : 0);
+      var bottom = H - 170 * u, top = bottom - blockH - 2 * pad;
+      items.push(new fabric.Rect({ left: m, top: top, width: W - 2 * m, height: blockH + 2 * pad, rx: 44, ry: 44,
         fill: "rgba(10,25,55,0.55)", stroke: "rgba(255,255,255,0.32)", strokeWidth: 2, name: "Glass card" }));
-      var x = m + 60, y = top + 60;
+      var y = top + pad;
       items.push(accentBar(x, y));
-      items.push(text(w.head, { left: x, top: y + 44, width: W - 2 * m - 120, fontFamily: "Sora", fontWeight: 800,
-        fontSize: 100 * u, fill: WHITE, lineHeight: 1.05, name: "Headline" }));
-      y += 44 + 330 * u;
-      if (w.sub) { items.push(text(w.sub, { left: x, top: y, width: W - 2 * m - 120, fontSize: 40 * u, fill: mix(WHITE, BRAND, 0.18), name: "Supporting text" })); y += 110; }
-      if (w.cta) items.push(button(w.cta, { left: x, top: y + 10, fontSize: 38 * u }));
-      items.push(text(D.name || "", { left: 0, top: H - 110, width: W, textAlign: "center", fontWeight: 600, fontSize: 30 * u,
-        fill: mix(WHITE, DEEP, 0.35), name: "Footer" }));
+      y += 44; head.set({ top: y }); items.push(head); y += head.height;
+      if (sub) { y += 24; sub.set({ top: y }); items.push(sub); y += sub.height; }
+      if (btn) { btn.set({ top: y + 36 }); items.push(btn); }
+      var foot = text(D.name || "", { left: 0, width: W, textAlign: "center", fontWeight: 600, fontSize: 30 * u, fill: mix(WHITE, DEEP, 0.35), name: "Footer" });
+      foot.set({ top: H - 80 * u - foot.height }); items.push(foot);
       return items;
     },
     bold: async function () {
       var w = words(), m = 72, u = W / 1080, items = [makeBg(grad("#ffb627", "#ff7a3d"))];
-      items.push(chip({ left: m, top: m, height: 70, dark: true }));
-      items.push(text(w.head.toUpperCase(), { left: m, top: H * 0.16, width: W - 2 * m, fontFamily: "Bebas Neue",
-        fontSize: 170 * u, lineHeight: 0.92, fill: INK, textAlign: "center", name: "Headline", dsUpper: true }));
-      var d = Math.min(W, H) * 0.46;
-      var ph = await photoInto({ x: (W - d) / 2, y: H * 0.47, w: d, h: d }, 0, true);
-      ph.set({ stroke: WHITE, strokeWidth: 0, shadow: shadow(40, 20, 0.35) });
-      items.push(new fabric.Circle({ radius: d / 2 + 14, left: (W - d) / 2 - 14, top: H * 0.47 - 14, fill: WHITE, name: "Photo ring" }));
-      items.push(ph);
-      if (w.sub) items.push(text(w.sub, { left: m, top: H * 0.47 - 90, width: W - 2 * m, textAlign: "center", fontWeight: 600, fontSize: 36 * u, fill: INK, name: "Supporting text" }));
-      if (w.cta) { var b = button(w.cta, { fill: INK, color: WHITE, fontSize: 40 * u }); b.set({ left: (W - b.width) / 2, top: H - m - b.height }); items.push(b); }
+      items.push(chip({ left: m, top: m, height: 70 * u, dark: true }));
+      var head = text(w.head.toUpperCase(), { left: m, top: m + 110 * u, width: W - 2 * m, fontFamily: "Bebas Neue",
+        fontSize: (H > W ? 170 : 140) * u, lineHeight: 0.92, fill: INK, textAlign: "center", name: "Headline", dsUpper: true });
+      items.push(head);
+      var y = head.top + head.height + 24;
+      if (w.sub) { var sb = text(w.sub, { left: m, top: y, width: W - 2 * m, textAlign: "center", fontWeight: 600, fontSize: 36 * u, fill: INK, lineHeight: 1.3, name: "Supporting text" }); items.push(sb); y += sb.height; }
+      var btn = w.cta ? button(w.cta, { fill: INK, color: WHITE, fontSize: 40 * u }) : null;
+      var bottom = H - m - (btn ? btn.height + 30 : 0);
+      var d = Math.max(W * 0.2, Math.min(Math.min(W, H) * 0.5, bottom - y - 60));
+      var py = y + 40 + (bottom - y - 40 - d) / 2;
+      items.push(new fabric.Circle({ radius: d / 2 + 14, left: (W - d) / 2 - 14, top: py - 14, fill: WHITE, name: "Photo ring", shadow: shadow(40, 20, 0.3) }));
+      items.push(await photoInto({ x: (W - d) / 2, y: py, w: d, h: d }, 0, true));
+      if (btn) { btn.set({ left: (W - btn.width) / 2, top: H - m - btn.height }); items.push(btn); }
       return items;
     },
     minimal: async function () {
       var w = words(), m = 72, u = W / 1080, items = [makeBg(WHITE)];
-      items.push(await photoInto({ x: m, y: m, w: W - 2 * m, h: H * 0.56 }, 28));
-      items.push(text(w.head, { left: m, top: m + H * 0.56 + 48, width: W - 2 * m, fontFamily: "Playfair Display",
-        fontWeight: 900, fontSize: 84 * u, fill: INK, lineHeight: 1.05, name: "Headline" }));
-      if (w.sub) items.push(text(w.sub, { left: m, top: H - m - 150, width: W - 2 * m, fontSize: 32 * u, fill: MUTED, name: "Supporting text" }));
-      if (w.cta) items.push(text(w.cta, { left: m, top: H - m - 60, width: W - 2 * m, fontFamily: "Sora", fontWeight: 700, fontSize: 36 * u, fill: BRAND, name: "Contact" }));
-      items.push(new fabric.Rect({ left: W - m - 60, top: m + H * 0.56 + 62, width: 60, height: 8, rx: 4, ry: 4, fill: GOLD, name: "Accent" }));
-      return items;
+      var yb = H - m, tail = [];
+      if (w.cta) { var ct = text(w.cta, { left: m, width: W - 2 * m, fontFamily: "Sora", fontWeight: 700, fontSize: 36 * u, fill: BRAND, name: "Contact" }); yb -= ct.height; ct.set({ top: yb }); tail.push(ct); yb -= 20; }
+      if (w.sub) { var sm = text(w.sub, { left: m, width: W - 2 * m, fontSize: 32 * u, fill: MUTED, lineHeight: 1.35, name: "Supporting text" }); yb -= sm.height; sm.set({ top: yb }); tail.push(sm); yb -= 28; }
+      var head = text(w.head, { left: m, width: W - 2 * m, fontFamily: "Playfair Display", fontWeight: 900, fontSize: 84 * u, fill: INK, lineHeight: 1.05, name: "Headline" });
+      yb -= head.height; head.set({ top: yb });
+      var photoH = Math.max(H * 0.2, yb - 48 - m);
+      items.push(await photoInto({ x: m, y: m, w: W - 2 * m, h: photoH }, 28));
+      items.push(new fabric.Rect({ left: m, top: yb - 26, width: 60, height: 8, rx: 4, ry: 4, fill: GOLD, name: "Accent" }));
+      items.push(head);
+      return items.concat(tail);
     }
   };
 
+  var lastTemplate = null, templateMark = 0;
   async function applyTemplate(name) {
+    lastTemplate = name;
     busy = true;
     canvas.clear();
     var items = await TEMPLATES[name]();
@@ -260,6 +277,7 @@
     canvas.renderAll();
     busy = false;
     record();
+    templateMark = history.length;
   }
 
   // ------------------------------------------------------------------ history and status
@@ -679,6 +697,11 @@
   // ------------------------------------------------------------------ size change, export, save
   async function changeFormat(fmt) {
     var next = D.sizes[fmt]; if (!next) return;
+    if (lastTemplate && history.length === templateMark) {
+      W = next[0]; H = next[1]; D.format = fmt; fit();
+      await applyTemplate(lastTemplate);
+      return;
+    }
     var k = Math.min(next[0] / W, next[1] / H);
     var dx = (next[0] - W * k) / 2, dy = (next[1] - H * k) / 2;
     W = next[0]; H = next[1]; D.format = fmt;
@@ -778,13 +801,15 @@
       await canvas.loadFromJSON(D.design);
       canvas.getObjects().forEach(lockState);
     } else {
-      var items = await TEMPLATES[D.start.blank ? "blank" : (TEMPLATES[D.start.layout] ? D.start.layout : "spotlight")]();
+      lastTemplate = D.start.blank ? "blank" : (TEMPLATES[D.start.layout] ? D.start.layout : "spotlight");
+      var items = await TEMPLATES[lastTemplate]();
       items.forEach(function (o) { canvas.add(o); });
     }
     canvas.renderAll();
     busy = false;
     $("ds-loading").textContent = "";
     history = [snapshot()];
+    templateMark = lastTemplate ? 1 : 0;
     refreshUndo();
     markDirty(false);
 
