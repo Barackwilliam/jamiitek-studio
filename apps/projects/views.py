@@ -26,14 +26,18 @@ def project_list(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def project_create(request):
+    # ?studio=1: someone without a website goes straight to the studio after naming the business (DEC-038).
+    studio = (request.POST.get("studio") or request.GET.get("studio")) == "1"
     form = ProjectForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         project = form.save(commit=False)
         project.owner = request.user
         project.save()
         messages.success(request, _("Project created."))
+        if studio:
+            return redirect("creative_assets:create", project.pk)
         return redirect(project)
-    return render(request, "projects/project_form.html", {"form": form, "is_new": True})
+    return render(request, "projects/project_form.html", {"form": form, "is_new": True, "studio": studio})
 
 
 @login_required

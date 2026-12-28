@@ -125,14 +125,38 @@ class Poster(models.Model):
         PORTRAIT = "portrait", "Vertical 9:16 (1080 × 1920)"
         LANDSCAPE = "landscape", "Horizontal 16:9 (1920 × 1080)"
         FEED = "feed", "Feed 4:5 (1080 × 1350)"
+        A5 = "a5", "A5 print (148 × 210 mm)"
+        A4 = "a4", "A4 print (210 × 297 mm)"
+        CARD = "card", "Business card (85 × 55 mm)"
+        INVITE = "invite", "Invitation card (5 × 7 in)"
 
-    SIZES = {"square": (1080, 1080), "portrait": (1080, 1920), "landscape": (1920, 1080), "feed": (1080, 1350)}
+    class Kind(models.TextChoices):
+        POSTER = "poster", "Poster"
+        FLYER = "flyer", "Flyer"
+        CARD = "card", "Business card"
+        PROFILE = "profile", "Business profile"
+        EVENT = "event", "Event card"
+
+    SOCIAL_FORMATS = ("feed", "square", "portrait", "landscape")
+    # Picture size of the saved preview (and of the design canvas). Print formats keep the paper's shape and
+    # are exported to PDF at 300 dpi in the browser (DEC-038).
+    SIZES = {"square": (1080, 1080), "portrait": (1080, 1920), "landscape": (1920, 1080), "feed": (1080, 1350),
+             "a5": (1080, 1532), "a4": (1080, 1527), "card": (1080, 724), "invite": (1080, 1494)}
+    # Paper size in millimetres including the bleed, and the bleed on each side (cut off by the printer).
+    PRINT = {"a5": {"mm": (148, 210), "bleed": 0}, "a4": {"mm": (210, 297), "bleed": 0},
+             "card": {"mm": (91, 61), "bleed": 3}, "invite": {"mm": (133, 184), "bleed": 3}}
+    # Sizes each kind can use, first one is the default.
+    KIND_FORMATS = {"poster": ("feed", "square", "portrait", "landscape"), "flyer": ("a5", "a4"),
+                    "card": ("card",), "profile": ("a4",), "event": ("invite", "square", "portrait")}
+    # Kinds made of several pages; the design is stored as {"pages": [...]}.
+    MULTI_PAGE = {"card": (2, 2), "profile": (1, 12)}
 
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="posters")
     script = models.ForeignKey("marketing_content.ContentDraft", on_delete=models.SET_NULL,
                                null=True, blank=True, related_name="posters")
     background = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     logo = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.POSTER)
     format = models.CharField(max_length=20, choices=Format.choices, default=Format.SQUARE)
     headline = models.CharField(max_length=120)
     subtext = models.CharField(max_length=200, blank=True)
@@ -166,4 +190,10 @@ class Poster(models.Model):
     def size_label(self):
         """Where this shape is used, for the content pack page."""
         return {"feed": "Feed 4:5", "square": "Square 1:1", "portrait": "Status 9:16",
-                "landscape": "Wide 16:9"}.get(self.format, self.get_format_display())
+                "landscape": "Wide 16:9", "a5": "A5", "a4": "A4", "card": "85 × 55 mm",
+                "invite": "5 × 7 in"}.get(self.format, self.get_format_display())
+
+    @property
+    def page_count(self):
+        pages = (self.design or {}).get("pages") if isinstance(self.design, dict) else None
+        return len(pages) if isinstance(pages, list) and pages else 1

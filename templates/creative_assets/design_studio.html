@@ -1,35 +1,34 @@
 {% extends "base.html" %}
 {% load i18n static %}
 
-{% block title %}{% translate "Poster studio" %} · {{ project.name }} · JamiiTek{% endblock %}
+{% block title %}{{ studio_title }} · {{ project.name }} · JamiiTek{% endblock %}
 {% block main_class %}full ds-main{% endblock %}
 {% block body_class %}ds-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'vendor/qrcode/qrcode-1.4.4.js' %}" defer></script><script src="{% static 'js/design-kinds.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 {{ data|json_script:"ds-data" }}
-<div class="ds" id="ds" data-saved="{% translate 'Saved' %}" data-saving="{% translate 'Saving…' %}" data-unsaved="{% translate 'Unsaved changes' %}" data-failed="{% translate 'Could not save. Try again.' %}" data-loading="{% translate 'Loading the studio…' %}" data-confirm="{% translate 'Replace your design with this template?' %}">
+<div class="ds" id="ds" data-saved="{% translate 'Saved' %}" data-saving="{% translate 'Saving…' %}" data-unsaved="{% translate 'Unsaved changes' %}" data-failed="{% translate 'Could not save. Try again.' %}" data-loading="{% translate 'Loading the studio…' %}" data-confirm="{% translate 'Replace your design with this template?' %}" data-redo-details="{% translate 'Put the new details into the design? Changes you made by hand on the design will be replaced.' %}" data-page="{% translate 'Page' %}" data-addpage="{% translate 'Page' %}" data-duppage="{% translate 'Copy page' %}" data-delpagebtn="{% translate 'Delete page' %}" data-delpage="{% translate 'Delete this page?' %}" data-making-pdf="{% translate 'Making the print PDF…' %}" data-pdf-failed="{% translate 'The PDF could not be made. Try again.' %}">
   <div class="ds-top">
     <a class="ds-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <div class="ds-title"><b>{% translate "Poster studio" %}</b><small id="ds-status" aria-live="polite"></small></div>
+    <div class="ds-title"><b>{{ studio_title }}</b><small id="ds-status" aria-live="polite"></small></div>
     <label class="ds-size"><span class="sr-only">{% translate "Size" %}</span>
-      <select id="ds-format">
-        <option value="feed">{% translate "Feed 4:5" %}</option>
-        <option value="square">{% translate "Square 1:1" %}</option>
-        <option value="portrait">{% translate "Status 9:16" %}</option>
-        <option value="landscape">{% translate "Wide 16:9" %}</option>
+      <select id="ds-format"{% if format_choices|length < 2 %} disabled{% endif %}>
+        {% for value, label in format_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
       </select>
     </label>
     <div class="ds-top__group">
       <button type="button" class="ds-icon" id="ds-undo" title="{% translate 'Undo' %}" aria-label="{% translate 'Undo' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
       <button type="button" class="ds-icon" id="ds-redo" title="{% translate 'Redo' %}" aria-label="{% translate 'Redo' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
-      <button type="button" class="button button-small button-secondary" id="ds-download">{% translate "Download" %}</button>
+      <button type="button" class="button button-small button-secondary" id="ds-download" title="{% translate 'Download this page as a picture' %}">PNG</button>
+      <button type="button" class="button button-small button-secondary" id="ds-pdf" title="{% translate 'Download a print-ready PDF (300 dpi)' %}" hidden>{% translate "Print PDF" %}</button>
       <button type="button" class="button button-small" id="ds-save">{% translate "Save" %}</button>
     </div>
   </div>
 
   <div class="ds-body">
     <nav class="ds-tabs" aria-label="{% translate 'Tools' %}">
+      {% if kind != "poster" %}<button type="button" class="ds-tab" data-tab="details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>{% translate "Details" %}</span></button>{% endif %}
       <button type="button" class="ds-tab is-on" data-tab="designs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>{% translate "Designs" %}</span></button>
       <button type="button" class="ds-tab" data-tab="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg><span>{% translate "Text" %}</span></button>
       <button type="button" class="ds-tab" data-tab="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>{% translate "Photos" %}</span></button>
@@ -39,8 +38,17 @@
     </nav>
 
     <section class="ds-panel" id="ds-panel">
+      {% if kind != "poster" %}
+      <div class="ds-pane" data-pane="details" hidden id="ds-details">
+        <h2>{% translate "Your details" %}</h2>
+        <p class="ds-hint">{% translate "Type your words here, then put them into the design. Words in [brackets] are examples for you to change." %}</p>
+        <div class="ds-stack" id="ds-details-fields"></div>
+        <button type="button" class="button button-small" id="ds-details-apply">{% translate "Put into the design" %}</button>
+      </div>
+      {% endif %}
       <div class="ds-pane" data-pane="designs">
         <h2>{% translate "Start from a design" %}</h2>
+        {% if kind != "poster" %}<div class="ds-templates ds-templates--live" id="ds-kind-templates"></div>{% else %}
         <div class="ds-templates">
           <button type="button" data-template="spotlight"><b class="ds-thumb ds-thumb--spotlight"><i></i><i></i><i></i></b>{% translate "Spotlight" %}</button>
           <button type="button" data-template="split"><b class="ds-thumb ds-thumb--split"><i></i><i></i><i></i></b>{% translate "Split" %}</button>
@@ -48,7 +56,7 @@
           <button type="button" data-template="bold"><b class="ds-thumb ds-thumb--bold"><i></i><i></i><i></i></b>{% translate "Bold offer" %}</button>
           <button type="button" data-template="minimal"><b class="ds-thumb ds-thumb--minimal"><i></i><i></i><i></i></b>{% translate "Minimal" %}</button>
           <button type="button" data-template="blank"><b class="ds-thumb ds-thumb--blank"></b>{% translate "Blank page" %}</button>
-        </div>
+        </div>{% endif %}
         <p class="ds-hint">{% translate "Tap any part of the poster to change it. Double-tap a text to type on it." %}</p>
       </div>
 
@@ -114,6 +122,8 @@
     <main class="ds-stage" id="ds-stage">
       <div class="ds-canvas" id="ds-canvas-box"><canvas id="ds-canvas"></canvas></div>
       <p class="ds-loading" id="ds-loading"></p>
+      <nav class="ds-pages" id="ds-pages" aria-label="{% translate 'Pages' %}" hidden></nav>
+      {% if kind == "card" or kind == "event" %}<p class="ds-guide-note" id="ds-guide-note">{% translate "The dashed line shows where the printer cuts. Keep words inside it." %}</p>{% endif %}
     </main>
 
     <aside class="ds-props" id="ds-props" hidden>

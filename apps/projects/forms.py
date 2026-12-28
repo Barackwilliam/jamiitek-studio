@@ -31,6 +31,11 @@ class ProjectForm(forms.ModelForm):
         fields = ["name", "business_name", "website_url", "business_details"]
         labels = {"name": _("Project name"), "business_name": _("Business name")}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The project name may be left empty; the business name is used instead.
+        self.fields["name"].required = False
+
     def clean_website_url(self):
         raw = self.cleaned_data["website_url"].strip()
         if not raw:
@@ -42,6 +47,13 @@ class ProjectForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if not (cleaned.get("name") or "").strip():
+            fallback = (cleaned.get("business_name") or "").strip()
+            if fallback:
+                cleaned["name"] = fallback[:120]
+                self.instance.name = cleaned["name"]
+            else:
+                self.add_error("name", _("Enter a project name or your business name."))
         if (
             not self.errors
             and not cleaned.get("website_url")

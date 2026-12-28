@@ -26,6 +26,10 @@
       {% if scan_error %}
         <p class="scan-error st-error" id="scan-error" role="alert">{{ scan_error }}{% if not user.is_authenticated %} <a href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}</p>
       {% endif %}
+      <p class="st-note st-note--nosite">
+        {% translate "No website?" %}
+        {% if user.is_authenticated %}<a href="{% url 'projects:create' %}?studio=1">{% translate "Start with your business name" %}</a>{% else %}<a href="{% url 'signup' %}?next={% filter urlencode:'' %}{% url 'projects:create' %}?studio=1{% endfilter %}">{% translate "Start with your business name" %}</a>{% endif %}
+      </p>
       <p class="st-note">
         {% if user.is_authenticated %}
           <a href="{% url 'projects:list' %}">{% translate "Go to my projects" %}</a>

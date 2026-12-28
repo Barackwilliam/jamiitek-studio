@@ -11,6 +11,7 @@ from apps.projects.models import Project
 
 from . import guest
 from .audit import build_audit
+from .jobs import AnalysisAlreadyRunning, request_analysis
 from .models import WebsiteAnalysis
 from .report import can_write_report
 from .url_safety import UnsafeURLError, validate_public_url
@@ -38,9 +39,12 @@ def scan_start(request):
             project = Project.objects.create(
                 owner=request.user, name=guest.project_name_for(url)[:120], website_url=url
             )
-        # Signed-in owners go straight to the one-click content pack (DEC-033),
-        # which reads the website itself.
-        return redirect(f"{project.get_absolute_url()}#pack")
+        # Signed-in owners see the website report first, then choose what to create (DEC-038).
+        try:
+            analysis = request_analysis(project)
+        except AnalysisAlreadyRunning as exc:
+            analysis = exc.analysis
+        return redirect(analysis or project)
 
     token = guest.read_token(request) or guest.new_token()
     try:

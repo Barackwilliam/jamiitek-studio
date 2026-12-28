@@ -46,6 +46,7 @@ class PosterForm(forms.ModelForm):
 
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["format"].choices = [c for c in Poster.Format.choices if c[0] in Poster.SOCIAL_FORMATS]
         usable = project.assets.filter(rights_confirmed=True)
         self.fields["background"].queryset = usable.filter(kind=Asset.Kind.IMAGE)
         self.fields["background"].required = False
