@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import views
+from . import design_views, views
 
 app_name = "creative_assets"
 
@@ -14,4 +14,8 @@ urlpatterns = [
     path("posters/<int:pk>/", views.poster_detail, name="poster"),
     path("posters/<int:pk>/file/", views.poster_file, name="poster_file"),
     path("posters/<int:pk>/delete/", views.poster_delete, name="poster_delete"),
+    path("design/new/", design_views.design_new, name="design_new"),
+    path("design/<int:pk>/", design_views.design_edit, name="design_edit"),
+    path("design/save/", design_views.design_save, name="design_save"),
+    path("design/upload/", design_views.design_upload, name="design_upload"),
 ]

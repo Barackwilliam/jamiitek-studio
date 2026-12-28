@@ -92,3 +92,4 @@ def download(request, project_pk, pk):
     response = HttpResponse(buffer.getvalue(), content_type="application/zip")
     response["Content-Disposition"] = f'attachment; filename="{slug}-jamiitek-studio.zip"'
     return response
+

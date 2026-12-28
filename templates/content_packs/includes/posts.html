@@ -1,0 +1,18 @@
+{% load i18n %}    {% if pack.captions %}
+    <div>
+      <div class="pk-section__head"><h2 id="pk-posts">{% translate "Posts to copy" %}</h2><p>{% translate "Paste them under your posters" %}</p></div>
+      <div class="pk-posts">
+        {% for caption in pack.captions %}
+          <article class="pk-post">
+            <div class="pk-post__head"><span class="pk-avatar" aria-hidden="true">{{ initials }}</span><div><b>{{ brand_name }}</b><small>{% blocktranslate with n=forloop.counter %}Post {{ n }}{% endblocktranslate %}</small></div></div>
+            <p id="caption-{{ forloop.counter }}">{{ caption.text }}{% if caption.hashtags %}
+<span class="pk-tags">{% for tag in caption.hashtags %}#{{ tag }} {% endfor %}</span>{% endif %}</p>
+            <div class="pk-post__foot">
+              {% if caption.flags %}<span class="pk-flag">{% translate "Check text" %}</span>{% endif %}
+              <button type="button" class="button button-small button-secondary" data-copy="caption-{{ forloop.counter }}" data-done="{% translate 'Copied' %}">{% translate "Copy" %}</button>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}

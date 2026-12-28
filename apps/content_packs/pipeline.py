@@ -251,7 +251,7 @@ def _stage_posters(pack):
         poster = Poster(project=project, script=pack.script, background=photo, logo=logo, format=fmt,
                         headline=text["headline"][:120], subtext=(text.get("subtext") or "")[:200],
                         call_to_action=(text.get("call_to_action") or "")[:80], brand_color=color,
-                        width=width, height=height, flags=text.get("flags", []))
+                        layout=layout, width=width, height=height, flags=text.get("flags", []))
         poster.file.save("poster.jpg", ContentFile(content), save=False)
         poster.save()
         pack.posters.add(poster)

@@ -2,7 +2,7 @@
 {% load i18n static %}
 
 {% block title %}{% translate "Your content" %} · {{ project.name }} · JamiiTek{% endblock %}
-{% block extra_head %}{% if pack.is_active %}<meta http-equiv="refresh" content="4">{% endif %}<link rel="stylesheet" href="{% static 'css/pack.css' %}"><script src="{% static 'js/pack.js' %}" defer></script>{% endblock %}
+{% block extra_head %}{% if pack.is_active %}<meta http-equiv="refresh" content="{% if posters %}15{% else %}4{% endif %}">{% endif %}<link rel="stylesheet" href="{% static 'css/pack.css' %}"><script src="{% static 'js/pack.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
@@ -24,6 +24,11 @@
       {% endfor %}
     </ol>
   </section>
+  {% if posters %}
+    <p class="pk-alert">{% translate "Your posters and posts are ready. You can download, edit and copy them now while the video is being made." %}</p>
+    {% include "content_packs/includes/posters.html" %}
+    {% if pack.captions %}<section class="pk-section">{% include "content_packs/includes/posts.html" %}</section>{% endif %}
+  {% endif %}
 {% elif pack.status == "failed" %}
   <div class="pk-alert pk-alert--warn" role="alert"><strong>{% translate "We could not finish your content." %}</strong> {{ pack.error_message }}</div>
   {% include "content_packs/includes/start_form.html" %}
@@ -54,23 +59,7 @@
   {% if flagged %}<p class="pk-alert pk-alert--warn">{% translate "Texts marked “Check text” may say something your website does not. Read them before you share." %}</p>{% endif %}
   {% for note in pack.notes %}<p class="pk-alert">{{ note }}</p>{% endfor %}
 
-  {% if posters %}
-  <section class="pk-section" aria-labelledby="pk-posters">
-    <div class="pk-section__head"><h2 id="pk-posters">{% translate "Posters" %}</h2><p>{% translate "Feed, square and Status sizes" %}</p></div>
-    <div class="pk-posters">
-      {% for poster in posters %}
-        <figure class="pk-poster">
-          <a href="{{ poster.file_url }}"><img src="{{ poster.file_url }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
-          <figcaption>
-            <span>{{ poster.size_label }}</span>
-            {% if poster.flags %}<span class="pk-flag">{% translate "Check text" %}</span>{% endif %}
-            <a class="button button-small" href="{{ poster.file_url }}" download>{% translate "Download" %}</a>
-          </figcaption>
-        </figure>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
+  {% include "content_packs/includes/posters.html" %}
 
   <section class="pk-section pk-media" aria-labelledby="pk-video">
     <div>
@@ -89,24 +78,7 @@
       {% endif %}
     </div>
 
-    {% if pack.captions %}
-    <div>
-      <div class="pk-section__head"><h2 id="pk-posts">{% translate "Posts to copy" %}</h2><p>{% translate "Paste them under your posters" %}</p></div>
-      <div class="pk-posts">
-        {% for caption in pack.captions %}
-          <article class="pk-post">
-            <div class="pk-post__head"><span class="pk-avatar" aria-hidden="true">{{ initials }}</span><div><b>{{ brand_name }}</b><small>{% blocktranslate with n=forloop.counter %}Post {{ n }}{% endblocktranslate %}</small></div></div>
-            <p id="caption-{{ forloop.counter }}">{{ caption.text }}{% if caption.hashtags %}
-<span class="pk-tags">{% for tag in caption.hashtags %}#{{ tag }} {% endfor %}</span>{% endif %}</p>
-            <div class="pk-post__foot">
-              {% if caption.flags %}<span class="pk-flag">{% translate "Check text" %}</span>{% endif %}
-              <button type="button" class="button button-small button-secondary" data-copy="caption-{{ forloop.counter }}" data-done="{% translate 'Copied' %}">{% translate "Copy" %}</button>
-            </div>
-          </article>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
+    {% include "content_packs/includes/posts.html" %}
   </section>
 {% endif %}
 {% endblock %}

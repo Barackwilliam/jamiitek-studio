@@ -14,3 +14,4 @@ class StartPackForm(forms.Form):
         required=True,
         error_messages={"required": _("Tick the box to confirm this is your business.")},
     )
+
