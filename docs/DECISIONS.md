@@ -610,3 +610,11 @@ Decisions should remain stable enough to support consistent development but flex
 - Studio is now deep purple with a violet accent (`static/css/studio-theme.css`, loaded after `main.css` on every page). Scan is white and orange. JamiiTek Manage already shows scan orange and studio purple.
 - The home page leads with what the studio makes: posters, reel videos and captions (an example gallery with an invented business), one website box ("Create my content", same `/scan/` start as before) and three one-line steps. The score ring, feature cards and plan table are gone; a line sends people who only want a score to JamiiTek Scan.
 - Header layout from DEC-029 stays; only its colours change. The header link "Plans" is now "How it works".
+
+### DEC-032: Studio Goes Back to JamiiTek's Own Colours
+
+- Date: 2026-12-28
+- The owner said the purple studio did not match JamiiTek at all and picked "JamiiTek colours" as the first fix of the studio review.
+- `static/css/studio-theme.css` no longer re-colours the site: the navy and gold palette in `main.css` and `jt/jt-nav.css` applies again on every page (navy header, gold-to-orange buttons with dark text). The home page hero is light blue with a faint grid, navy text and an orange highlight, as on www.jamiitek.com. `theme-color` is navy (#0A2245).
+- This replaces the colour part of DEC-031. Studio and scan now share the brand colours and differ by what they show: studio leads with posters, videos and captions; scan with a website score. The home page layout from DEC-031 stays.
+- Fixes the "Create a free account" button on the guest scan page, which was white text on a white button because the purple theme forced white text on every `.button`.
