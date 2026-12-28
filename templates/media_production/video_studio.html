@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Video studio" %} · {{ project.name }} · JamiiTek{% endblock %}
+{% block main_class %}full ds-main{% endblock %}
+{% block body_class %}ds-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><link rel="stylesheet" href="{% static 'css/video-studio.css' %}"><script src="{% static 'js/video-studio.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+{{ data|json_script:"vs-data" }}
+<div class="ds vs" id="vs" data-saved="{% translate 'Saved' %}" data-saving="{% translate 'Saving the video…' %}" data-making="{% translate 'Making your video… keep this page open' %}" data-unsaved="{% translate 'Unsaved changes' %}" data-failed="{% translate 'Could not save. Try again.' %}" data-nosupport="{% translate 'This browser cannot make videos. Try Chrome on a phone or computer.' %}" data-ready="{% translate 'Video ready. Save it to keep it.' %}" data-scene="{% translate 'Scene' %}" data-end="{% translate 'End card' %}">
+  <div class="ds-top">
+    <a class="ds-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="ds-title"><b>{% translate "Video studio" %}</b><small id="vs-status" aria-live="polite"></small></div>
+    <label class="ds-size"><span class="sr-only">{% translate "Shape" %}</span>
+      <select id="vs-aspect">
+        <option value="portrait">{% translate "Vertical 9:16" %}</option>
+        <option value="square">{% translate "Square 1:1" %}</option>
+        <option value="landscape">{% translate "Wide 16:9" %}</option>
+      </select>
+    </label>
+    <label class="ds-size"><span class="sr-only">{% translate "Quality" %}</span>
+      <select id="vs-quality">
+        <option value="720">{% translate "Standard (fast)" %}</option>
+        <option value="1080">{% translate "HD 1080" %}</option>
+      </select>
+    </label>
+    <div class="ds-top__group">
+      <button type="button" class="button button-small button-secondary" id="vs-make">{% translate "Make video" %}</button>
+      <button type="button" class="button button-small" id="vs-save" disabled>{% translate "Save" %}</button>
+    </div>
+  </div>
+
+  <div class="vs-body">
+    <section class="vs-scenes" aria-label="{% translate 'Scenes' %}">
+      <div class="vs-scenes__head"><h2>{% translate "Scenes" %}</h2><span id="vs-total"></span></div>
+      <ol class="vs-list" id="vs-list"></ol>
+      <button type="button" class="ds-add" id="vs-add">+ {% translate "Add a scene" %}</button>
+    </section>
+
+    <main class="vs-stage">
+      <div class="vs-preview" id="vs-preview-box"><canvas id="vs-canvas" width="720" height="1280"></canvas></div>
+      <div class="vs-player">
+        <button type="button" class="ds-icon vs-play" id="vs-play" aria-label="{% translate 'Play' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+        <input type="range" id="vs-seek" min="0" max="1000" value="0" aria-label="{% translate 'Position' %}">
+        <span class="vs-time" id="vs-time">0:00</span>
+      </div>
+      <div class="vs-result" id="vs-result" hidden>
+        <video id="vs-video" controls playsinline width="270" height="480"></video>
+        <a class="button button-small button-secondary" id="vs-download" download>{% translate "Download" %}</a>
+      </div>
+    </main>
+
+    <aside class="vs-props">
+      <div class="ds-group" id="vs-scene-props">
+        <h2 id="vs-scene-title">{% translate "Scene" %}</h2>
+        <label class="ds-field"><span>{% translate "Big text" %}</span><textarea id="s-text" rows="2"></textarea></label>
+        <label class="ds-field"><span>{% translate "Small text" %}</span><textarea id="s-caption" rows="2"></textarea></label>
+        <label class="ds-field"><span>{% translate "Length" %} <b id="s-dur-label"></b></span><input type="range" id="s-duration" min="1.5" max="10" step="0.5"></label>
+        <div class="ds-row">
+          <label class="ds-field ds-grow"><span>{% translate "Photo moves" %}</span>
+            <select id="s-motion">
+              <option value="zoom-in">{% translate "Zoom in" %}</option>
+              <option value="zoom-out">{% translate "Zoom out" %}</option>
+              <option value="pan-left">{% translate "Slide left" %}</option>
+              <option value="pan-right">{% translate "Slide right" %}</option>
+              <option value="none">{% translate "Still" %}</option>
+            </select>
+          </label>
+          <label class="ds-field ds-grow"><span>{% translate "Text comes in" %}</span>
+            <select id="s-anim">
+              <option value="rise">{% translate "Rise" %}</option>
+              <option value="fade">{% translate "Fade" %}</option>
+              <option value="pop">{% translate "Pop" %}</option>
+              <option value="type">{% translate "Typing" %}</option>
+            </select>
+          </label>
+        </div>
+        <div class="ds-row">
+          <label class="ds-field ds-grow"><span>{% translate "Text place" %}</span>
+            <select id="s-place">
+              <option value="bottom">{% translate "Bottom" %}</option>
+              <option value="center">{% translate "Middle" %}</option>
+              <option value="top">{% translate "Top" %}</option>
+            </select>
+          </label>
+          <label class="ds-field ds-grow"><span>{% translate "Font" %}</span>
+            <select id="s-font">
+              <option value="Sora">Sora</option><option value="Poppins">Poppins</option><option value="Montserrat">Montserrat</option>
+              <option value="Bebas Neue">Bebas Neue</option><option value="Playfair Display">Playfair Display</option><option value="Oswald">Oswald</option><option value="Pacifico">Pacifico</option>
+            </select>
+          </label>
+        </div>
+        <div class="ds-row">
+          <label class="ds-color"><input type="color" id="s-color"><span>{% translate "Text" %}</span></label>
+          <label class="ds-color"><input type="color" id="s-panel"><span>{% translate "Panel" %}</span></label>
+        </div>
+        <h3>{% translate "Photo" %}</h3>
+        <div class="ds-photos vs-photos" id="s-photos"></div>
+        <form class="ds-upload" id="vs-upload">
+          <label class="ds-file"><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif"><span>{% translate "Upload a photo" %}</span></label>
+          <label class="ds-check"><input type="checkbox" name="rights"><span>{% translate "I own this image or have permission to use it in advertising." %}</span></label>
+          <p class="ds-error" id="vs-upload-error" hidden></p>
+        </form>
+        <div class="ds-row">
+          <button type="button" class="button button-small button-secondary" id="s-up">↑ {% translate "Move up" %}</button>
+          <button type="button" class="button button-small button-secondary" id="s-dup">{% translate "Duplicate" %}</button>
+          <button type="button" class="button button-small ds-danger" id="s-del">{% translate "Delete" %}</button>
+        </div>
+      </div>
+
+      <div class="ds-group" id="vs-end-props" hidden>
+        <h2>{% translate "End card" %}</h2>
+        <label class="ds-field"><span>{% translate "Call to action" %}</span><input type="text" id="e-cta" maxlength="60"></label>
+        <label class="ds-check"><input type="checkbox" id="e-on"><span>{% translate "Show the end card" %}</span></label>
+      </div>
+
+      <div class="ds-group">
+        <h2>{% translate "Whole video" %}</h2>
+        <label class="ds-field"><span>{% translate "Music" %}</span><select id="v-music"><option value="">{% translate "No music" %}</option></select></label>
+        <p class="ds-hint">{% translate "Add music you have a licence for in Videos, then pick it here." %}</p>
+        <label class="ds-color"><input type="color" id="v-brand"><span>{% translate "Brand colour" %}</span></label>
+        <label class="ds-check"><input type="checkbox" id="v-bars"><span>{% translate "Story bars at the top" %}</span></label>
+        <label class="ds-check"><input type="checkbox" id="v-chip"><span>{% translate "Business name badge" %}</span></label>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

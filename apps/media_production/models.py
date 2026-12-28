@@ -81,6 +81,10 @@ class VideoRender(models.Model):
     # plus the end card, so later edits to the script do not change this video.
     plan = models.JSONField(default=dict)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
+    # "browser": made in the video studio on the owner's own device (DEC-036); "server": FFmpeg worker.
+    source = models.CharField(max_length=20, default="server")
+    # The editable timeline from the video studio (scenes, texts, motion, music), when made there.
+    design = models.JSONField(null=True, blank=True)
     progress = models.CharField(max_length=200, blank=True)
     error_code = models.CharField(max_length=40, blank=True)
     error_message = models.CharField(max_length=500, blank=True)
@@ -103,6 +107,10 @@ class VideoRender(models.Model):
 
     def __str__(self):
         return f"{self.get_aspect_display()} · {self.get_quality_display()}"
+
+    @property
+    def extension(self):
+        return "webm" if (self.file.name or "").endswith(".webm") else "mp4"
 
     @property
     def is_active(self):

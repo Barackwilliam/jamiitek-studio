@@ -538,6 +538,14 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `creative_assets/tests/test_design_studio.py` (new design saved into the pack; saving again replaces the picture; claim flag; refused saves: wrong size, unknown size, bad JSON, outside or other-project pictures, broken picture; own pictures allowed; upload needs rights and reuses the same image; owner-only). Full suite with `DJANGO_DEBUG=true`: 460 tests OK, 3 skipped.
 - Manual: in a real Chromium (Qt WebEngine, Chromium 87) at 1400 and 390 pixels wide: designs load with fonts and photo, selecting a text fills the properties panel, a changed headline saves and comes back on reload, phone layout puts the canvas first and the tools under it. No CSP errors.
 
+### 4.18 Verification record: Video studio (DEC-036)
+
+- Date: 2026-12-28. Branch `claude/studio-video-editor`.
+- New: `media_production/editor_views.py`, template `media_production/video_studio.html`, `static/js/video-studio.js`, `static/css/video-studio.css`, migration `media_production/0002_videorender_source_design`, `VideoRender.extension`.
+- Tests: `media_production/tests/test_video_studio.py` (studio pages; MP4 saved as a finished browser video in the pack; WebM gets its length; saving again replaces the file and the quality follows the size; refused: unknown shape, wrong size, broken file, bad plan, outside picture, other music; owner-only). Full suite with `DJANGO_DEBUG=true`: 466 tests OK, 3 skipped.
+- Manual: in a real Chromium (Qt WebEngine, Chromium 87): the pack's script loads as 4 scenes and an end card; the preview plays; "Make video" recorded a 19-second 720×1280 WebM in about 20 seconds; Save stored it and set it as the pack video; frames checked by eye (texts, crossfade, end card).
+- Live check of the first one-click run (jamiitek.com, Dec 28): texts and 3 posters in about a minute; the FFmpeg video stayed at "joining scenes" for more than 30 minutes on the free plan.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

@@ -652,3 +652,13 @@ Decisions should remain stable enough to support consistent development but flex
 - `Poster` gains `layout`, `design` and `updated_at` (added to poster links so browsers show the new picture at once).
 - No new service or cost (DEC-016). The old server-side poster form stays for now under its existing address.
 - Pack page: posters and posts are shown (download, edit, copy) as soon as they are made, while the video is still being rendered; the page then refreshes every 15 seconds instead of 4. On the free server the video can take many minutes.
+
+### DEC-036: Video Studio That Makes Videos in the Browser
+
+- Date: 2026-12-28
+- The owner asked for video editing that works like the poster studio. The first live one-click run showed why it matters: posters and posts were ready in about a minute, but the FFmpeg video was still "joining scenes" after more than 30 minutes on Render's free plan.
+- New page "Video studio" (`videos/studio/new/` and `videos/studio/<id>/`), opened from the pack page (Make the video / Edit video) and from Videos. Every scene can be changed: big and small text, length (1.5 to 10 seconds), photo (library or upload with a rights box), how the photo moves (zoom in or out, slide left or right, still), how the text comes in (rise, fade, pop, typing), text place, font, text and panel colours; scenes can be added, duplicated, moved and deleted. For the whole video: shape (vertical, square, wide), quality (standard 720 or HD 1080), brand colour, story bars, business-name badge, end card with call to action, and music from the project's licensed music library (mixed in the browser with fades).
+- The preview plays at once on a canvas. "Make video" draws the frames on a canvas on the owner's own device and records them with MediaRecorder (MP4 where the browser supports it, else WebM, with the music track), so a 20-second video takes about 20 seconds and uses no server time. Save uploads the file and the timeline; the server checks it with ffprobe (real video, one video stream, the expected size, up to 90 seconds and 60 MB), copies a WebM once without re-encoding so its length is stored, keeps the timeline in `VideoRender.design` (`source="browser"`) and sets it as the pack's video, so it is in Download all.
+- Pictures in a timeline must come from the project's library, and music from its own licensed tracks.
+- CSP: `media-src` also allows `blob:`, so the studio can play the video it has just made before it is saved.
+- The FFmpeg worker stays for the one-click pack and the server-side video form; the studio is the fast path. No new service or cost (DEC-016).
