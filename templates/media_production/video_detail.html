@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n video_test %}
 
 {% block title %}{% translate "Video" %} · {{ project.name }} · JamiiTek{% endblock %}
 
@@ -7,8 +7,9 @@
 
 {% block content %}
 <p><a href="{% url 'media_production:videos' project.pk %}">&larr; {% translate "Videos" %}</a></p>
-<h1>{{ video.script.title|default:_("Video") }}</h1>
+<h1>{{ video.script.title|default:_("Video") }} {% video_badge %}</h1>
 <p class="muted">{{ video }}</p>
+{% if video.expires_at %}<p class="soon-note">{% blocktranslate with when=video.expires_at|date:"j M Y, H:i" %}This video is a test and will be deleted on {{ when }}. Download it before then.{% endblocktranslate %}</p>{% else %}{% video_note %}{% endif %}
 
 {% if video.is_active %}
   <section class="notice" aria-live="polite">

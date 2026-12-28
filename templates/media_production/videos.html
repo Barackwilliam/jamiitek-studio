@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n video_test %}
 
 {% block title %}{% translate "Videos" %} · {{ project.name }} · JamiiTek{% endblock %}
 
 {% block content %}
 <p><a href="{{ project.get_absolute_url }}">&larr; {{ project.name }}</a></p>
 <div class="page-heading">
-  <h1>{% translate "Videos" %}</h1>
+  <h1>{% translate "Videos" %} {% video_badge %}</h1>
   <a href="{% url 'media_production:studio_new' project.pk %}" class="button">{% translate "Open the video studio" %}</a>
   {% if has_approved_script and ffmpeg_ready %}<a href="{% url 'media_production:create' project.pk %}" class="button button-secondary">{% translate "Make a video on the server" %}</a>{% endif %}
 </div>
+{% video_note %}
 
 {% if not ffmpeg_ready %}
   <section class="notice status-failed">
