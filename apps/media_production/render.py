@@ -16,7 +16,7 @@ from pathlib import Path
 from django.conf import settings
 
 from .ffmpeg import FFmpegError, check_video, ffmpeg
-from .frames import background_layer, end_card, text_layer
+from .frames import background_layer, designed_end_card, designed_text_layer, end_card, text_layer
 
 FADE_SECONDS = 0.5
 MIN_SCENE_SECONDS = 2
@@ -86,6 +86,13 @@ def _render_scene(index, scene, size, profile, workdir):
     scene["text"].save(overlay)
     frames = int(round(scene["duration"] * profile.fps))
     zoom = "min(zoom+0.0007,1.10)" if scene.get("motion", True) else "1"
+    if scene.get("animate"):
+        # The text panel fades in and rises a little at the start of the scene.
+        rise = max(2, height // 30)
+        place = (f"[1:v]format=rgba,fade=t=in:st=0:d=0.45:alpha=1[o];"
+                 f"[bg][o]overlay=x=0:y='max(0,(0.45-t)/0.45*{rise})',format=yuv420p[v]")
+    else:
+        place = "[bg][1:v]overlay=0:0,format=yuv420p[v]"
     ffmpeg([
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(background),
         "-loop", "1", "-framerate", str(profile.fps), "-i", str(overlay),
@@ -93,7 +100,7 @@ def _render_scene(index, scene, size, profile, workdir):
         # Upscaling before zoompan avoids visible jitter in the slow zoom.
         f"[0:v]scale={width * 2}:{height * 2},zoompan=z='{zoom}':d={frames}"
         f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps={profile.fps}[bg];"
-        f"[bg][1:v]overlay=0:0,format=yuv420p[v]",
+        + place,
         "-map", "[v]", "-frames:v", str(frames),
         "-c:v", "libx264", "-preset", profile.preset, "-crf", str(profile.crf),
         "-threads", str(settings.FFMPEG_THREADS), str(clip),
@@ -143,20 +150,37 @@ def _join(clips, scenes, music, voice, output, profile, total):
 
 
 def render_video(plan, *, profile, aspect, brand_color, logo_bytes=None, end_card_text="",
-                 music_path=None, voice_path=None, voice_duration=None, progress=None):
+                 music_path=None, voice_path=None, voice_duration=None, progress=None,
+                 style="classic", brand_name="", chip_logo_bytes=None):
     """Render the plan and return (mp4_bytes, info). Raises PlanError or FFmpegError.
 
     `plan` is a list of {"duration", "on_screen_text", "caption", "photo_bytes"}.
     """
     size = frame_size(aspect, profile)
     scenes = []
-    for item in plan:
+    designed = style == "designed"
+    for index, item in enumerate(plan):
+        if designed:
+            text = designed_text_layer(size, item.get("on_screen_text", ""), item.get("caption", ""),
+                                       brand_color=brand_color, name=brand_name, logo_bytes=chip_logo_bytes,
+                                       index=index, total=len(plan))
+        else:
+            text = text_layer(size, item.get("on_screen_text", ""), item.get("caption", ""))
         scenes.append({
             "duration": item["duration"],
             "background": background_layer(size, brand_color, item.get("photo_bytes")),
-            "text": text_layer(size, item.get("on_screen_text", ""), item.get("caption", "")),
+            "text": text,
+            "animate": designed,
         })
-    if end_card_text or logo_bytes:
+    if designed and (end_card_text or brand_name):
+        scenes.append({
+            "duration": 3,
+            "background": designed_end_card(size, brand_color=brand_color, call_to_action=end_card_text,
+                                            name=brand_name, logo_bytes=chip_logo_bytes),
+            "text": text_layer(size),
+            "motion": False,
+        })
+    elif end_card_text or logo_bytes:
         scenes.append({
             "duration": 3,
             "background": end_card(size, brand_color, end_card_text, logo_bytes),

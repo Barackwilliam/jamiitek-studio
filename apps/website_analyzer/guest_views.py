@@ -1,6 +1,5 @@
 """The one-box scan on the home page, for guests and signed-in users."""
 
-from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
@@ -12,7 +11,6 @@ from apps.projects.models import Project
 
 from . import guest
 from .audit import build_audit
-from .jobs import AnalysisAlreadyRunning, request_analysis
 from .models import WebsiteAnalysis
 from .report import can_write_report
 from .url_safety import UnsafeURLError, validate_public_url
@@ -40,13 +38,9 @@ def scan_start(request):
             project = Project.objects.create(
                 owner=request.user, name=guest.project_name_for(url)[:120], website_url=url
             )
-        try:
-            analysis = request_analysis(project)
-        except AnalysisAlreadyRunning as exc:
-            messages.info(request, _("An analysis of this website is already in progress."))
-            return redirect(exc.analysis or project)
-        messages.success(request, _("Website analysis started."))
-        return redirect(analysis)
+        # Signed-in owners go straight to the one-click content pack (DEC-033),
+        # which reads the website itself.
+        return redirect(f"{project.get_absolute_url()}#pack")
 
     token = guest.read_token(request) or guest.new_token()
     try:

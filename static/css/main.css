@@ -1561,7 +1561,8 @@ details summary {
    Free scan result
    ------------------------------------------------------------------------ */
 .scan-page {
-  padding: 2.5rem 0 4rem;
+  /* Keeps .container's side padding, so text never touches a phone's edge. */
+  padding: 2.5rem 1.25rem 4rem;
 }
 
 .scan-head {

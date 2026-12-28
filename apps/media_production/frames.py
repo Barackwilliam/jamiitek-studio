@@ -83,3 +83,98 @@ def end_card(size, brand_color, call_to_action="", logo_bytes=None):
             text_width = draw.textlength(line, font=font)
             draw.text(((width - text_width) / 2, y + i * line_height), line, font=font, fill=color)
     return card
+
+
+# ---------------------------------------------------------------------------
+# Designed style (DEC-034): used by the one-click content pack.
+# ---------------------------------------------------------------------------
+
+def designed_text_layer(size, on_screen_text="", caption="", *, brand_color="#1b4c8c", name="",
+                        logo_bytes=None, index=0, total=1):
+    """Transparent overlay: story progress bars, brand chip, and a brand panel with big text."""
+    from apps.creative_assets import designs as ds
+
+    width, height = size
+    u = width / 1080
+    brand = ds.hex_rgb(brand_color)
+    dark = ds.deep(brand)
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    m = int(56 * u)
+
+    # Top shade so the bars and the name read on bright photos.
+    shade_h = int(height * 0.16)
+    for y in range(shade_h):
+        draw.line([(0, y), (width, y)], fill=(0, 0, 0, int(110 * (1 - y / shade_h))))
+    # Story-style progress bars.
+    gap = int(10 * u)
+    bar_w = (width - 2 * m - gap * (total - 1)) / max(1, total)
+    for i in range(total):
+        x0 = m + i * (bar_w + gap)
+        draw.rounded_rectangle((x0, int(40 * u), x0 + bar_w, int(48 * u)), radius=int(4 * u),
+                               fill=(255, 255, 255, 235 if i <= index else 90))
+    ds.brand_chip(layer, (m, int(76 * u)), name, logo_bytes, int(72 * u))
+
+    # Bottom brand panel.
+    panel_top = int(height * 0.52)
+    for y in range(panel_top, height):
+        t = min(1.0, (y - panel_top) / (height * 0.22))
+        draw.line([(0, y), (width, y)], fill=dark + (int(235 * t),))
+    inner = width - 2 * m
+    y = height - int(130 * u)
+    blocks = []
+    if caption:
+        cf, cl = ds.fit(draw, caption, ds.INTER, inner, 40 * u, 30 * u, 3)
+        blocks.append((cf, cl, (255, 255, 255, 225), 1.36))
+    if on_screen_text:
+        hf, hl = ds.fit(draw, on_screen_text, ds.SORA_XB, inner, 96 * u, 58 * u, 3)
+        blocks.append((hf, hl, (255, 255, 255, 255), 1.06))
+    for fnt, lines, fill, spacing in blocks:  # bottom up
+        y -= int(fnt.size * spacing) * len(lines)
+        ds.draw_lines(draw, (m, y), lines, fnt, fill, spacing)
+        y -= int(26 * u)
+    if blocks:
+        draw.rounded_rectangle((m, y - int(14 * u), m + int(96 * u), y - int(4 * u)), radius=int(5 * u),
+                               fill=ds.accent_for(brand) + (255,))
+    return layer
+
+
+def designed_end_card(size, *, brand_color="#1b4c8c", call_to_action="", name="", logo_bytes=None):
+    from apps.creative_assets import designs as ds
+
+    width, height = size
+    u = width / 1080
+    brand = ds.hex_rgb(brand_color)
+    dark = ds.deep(brand)
+    card = ds.gradient(size, ds.mix(dark, brand, 0.5), dark).convert("RGBA")
+    ds.dot_grid(card, (255, 255, 255), int(54 * u), 9)
+    draw = ImageDraw.Draw(card)
+    cy = int(height * 0.36)
+    logo = ds.logo_image(logo_bytes, (int(width * 0.5), int(height * 0.14)))
+    if logo:
+        pad = int(34 * u)
+        plate = (int((width - logo.width) / 2 - pad), cy - logo.height // 2 - pad,
+                 int((width + logo.width) / 2 + pad), cy + logo.height // 2 + pad)
+        ds.shadow(card, plate, int(36 * u), blur=int(30 * u), opacity=120)
+        draw.rounded_rectangle(plate, radius=int(36 * u), fill=(255, 255, 255))
+        card.alpha_composite(logo, ((width - logo.width) // 2, cy - logo.height // 2))
+        y = plate[3] + int(60 * u)
+    else:
+        d = int(220 * u)
+        draw.ellipse(((width - d) // 2, cy - d // 2, (width + d) // 2, cy + d // 2), fill=ds.GOLD)
+        f = ds.font(ds.SORA_XB, d * 0.38)
+        t = ds.initials(name)
+        draw.text(((width - draw.textlength(t, font=f)) / 2, cy - f.size * 0.62), t, font=f, fill=ds.INK)
+        y = cy + d // 2 + int(60 * u)
+    if name:
+        nf, nl = ds.fit(draw, name, ds.SORA_XB, width - 2 * int(80 * u), 78 * u, 44 * u, 2)
+        for line in nl:
+            draw.text(((width - draw.textlength(line, font=nf)) / 2, y), line, font=nf, fill=(255, 255, 255))
+            y += int(nf.size * 1.1)
+    if call_to_action:
+        pill_h = int(104 * u)
+        f, lines = ds.fit(draw, call_to_action, ds.SORA_B, width - 2 * int(80 * u) - pill_h, 42 * u, 28 * u, 1)
+        pill_w = int(pill_h * 1.3 + draw.textlength(lines[0], font=f) + pill_h * 0.5)
+        ds.cta_pill(card, ((width - pill_w) // 2, y + int(50 * u)), call_to_action, pill_h, ds.GOLD, ds.INK,
+                    (255, 255, 255), ds.INK, width - 2 * int(80 * u))
+    return card.convert("RGB")

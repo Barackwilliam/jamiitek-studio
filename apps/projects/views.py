@@ -4,6 +4,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_safe
 
+from apps.content_packs.forms import StartPackForm
+
 from .forms import ProjectForm
 from .models import Project
 
@@ -39,10 +41,13 @@ def project_create(request):
 def project_detail(request, pk):
     project = _get_owned_project(request, pk)
     latest_analysis = project.analyses.first()
+    latest_pack = project.content_packs.first()
     return render(
         request,
         "projects/project_detail.html",
-        {"project": project, "latest_analysis": latest_analysis},
+        {"project": project, "latest_analysis": latest_analysis,
+         "latest_pack": latest_pack, "pack_form": StartPackForm(),
+         "latest_posters": list(latest_pack.posters.order_by("id")[:3]) if latest_pack else []},
     )
 
 

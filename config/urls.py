@@ -24,5 +24,6 @@ urlpatterns = [
     path("projects/<int:project_pk>/content/", include("apps.marketing_content.urls")),
     path("projects/<int:project_pk>/media/", include("apps.creative_assets.urls")),
     path("projects/<int:project_pk>/videos/", include("apps.media_production.urls")),
+    path("projects/<int:project_pk>/pack/", include("apps.content_packs.urls")),
     path("", include("apps.core.urls")),
 ]
