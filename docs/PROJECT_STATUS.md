@@ -561,6 +561,7 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Measured locally for a 4-scene designed video at 540×960: each scene clip peaks at about 146 MB; the old cross-fade join decoded every clip at once and peaked at about 275 MB with 7.4 s of CPU. With gunicorn and the worker in the same 512 MB container, the join most likely ran out of memory and stopped the service.
 - Change (`media_production/render.py`): scenes now dip to the brand colour for 0.25 s at each join inside their own clip, and the join copies the clips without encoding them again (concat, `-c:v copy`); only music or voice is encoded. The join now peaks at about 54 MB with 0.1 s of CPU. Videos are 0.5 s longer per join, because scenes no longer overlap.
 - Tests: duration expectations updated; full suite with `DJANGO_DEBUG=true`: 470 tests OK, 3 skipped. Frames around a join checked by eye.
+- Follow-up (branch `claude/video-pixel-range`): live, the first video after this change failed its check with "pixel format many players cannot show". Newer FFmpeg keeps the full range of JPEG photos (yuvj420p), and the copied join keeps whatever the clips have. Each clip now ends with `scale=out_range=tv,format=yuv420p`. Reproduced and checked with FFmpeg 9.0 (imageio-ffmpeg's build) as well as the local 6.1: media and pack tests pass with both.
 
 ## 9. Development Session Handoff
 
