@@ -140,6 +140,8 @@ class Poster(models.Model):
     brand_color = models.CharField(max_length=7, default="#0b6e4f")
     # Designed layout from creative_assets.designs (DEC-034); blank for the classic poster template.
     layout = models.CharField(max_length=20, blank=True)
+    # The editable design from the poster studio (Fabric.js canvas JSON, DEC-035).
+    design = models.JSONField(null=True, blank=True)
     file = models.FileField(upload_to=poster_upload_to, max_length=300)
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()

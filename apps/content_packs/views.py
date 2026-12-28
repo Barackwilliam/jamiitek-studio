@@ -7,13 +7,13 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_http_methods, require_POST, require_safe
+from django.views.decorators.http import require_POST, require_safe
 
 from apps.projects.models import Project
 
-from .forms import PackPosterForm, StartPackForm
+from .forms import StartPackForm
 from .models import ContentPack
-from .pipeline import PackAlreadyRunning, business_name, redraw_poster, start_pack
+from .pipeline import PackAlreadyRunning, business_name, start_pack
 
 
 @login_required
@@ -93,22 +93,3 @@ def download(request, project_pk, pk):
     response["Content-Disposition"] = f'attachment; filename="{slug}-jamiitek-studio.zip"'
     return response
 
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def poster_edit(request, project_pk, pk, poster_pk):
-    """Let the owner change a pack poster's words, design, size, colour and photo (DEC-035)."""
-    pack = _owned_pack(request, project_pk, pk)
-    poster = get_object_or_404(pack.posters.select_related("background", "logo"), pk=poster_pk)
-    form = PackPosterForm(request.POST or None, request.FILES or None, instance=poster, project=pack.project)
-    if request.method == "POST" and form.is_valid():
-        poster = form.save(commit=False)
-        form.save_photo()
-        redraw_poster(pack, poster)
-        messages.success(request, _("Poster saved."))
-        return redirect("content_packs:poster_edit", project_pk=project_pk, pk=pk, poster_pk=poster.pk)
-    name = business_name(pack)
-    return render(request, "content_packs/poster_edit.html", {
-        "project": pack.project, "pack": pack, "poster": poster, "form": form,
-        "photos": list(form.fields["background"].queryset), "brand_name": name,
-    })

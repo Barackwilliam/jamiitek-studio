@@ -640,12 +640,14 @@ Decisions should remain stable enough to support consistent development but flex
 - Header: for signed-in users the "How it works" link is hidden (it points to the home page section), so the "New project" button is no longer cut off at laptop widths.
 - No new service or cost (DEC-016).
 
-### DEC-035: Owners Edit Pack Posters Themselves
+### DEC-035: Poster Design Studio in the Browser
 
 - Date: 2026-12-28
-- The owner asked that people can edit the posters themselves.
-- Each poster on the pack page has an Edit button (the poster picture links there too). The editor page shows the poster beside a form: headline, supporting text and button text (same length limits as the AI texts), design (spotlight, split, story, with small drawings of each), size (feed 4:5, square, Status 9:16), colour, and photo (any photo in the project library, no photo, or a new upload). "Save and redraw" draws the poster again on the server with the same engine as the pack (DEC-034) and replaces the file; the old file is deleted.
-- An uploaded photo needs its own rights box, like the library upload, and is added to the project library.
-- After every edit the unsupported-claim check runs again against the pack's facts, so a typed price or promise the website does not show is flagged "Check text".
-- `Poster` gains `layout` (the design used; blank for the classic template) and `updated_at`, which is added to poster links so browsers show the new picture at once.
-- Only the project owner can open the editor, and only for posters of that pack.
+- The owner asked that people can edit posters themselves, then asked for "a very powerful machine for poster design and editing", where people can edit everything, even from scratch, and the system is very fast.
+- New page "Poster studio" (`creative_assets/design/new/` and `design/<id>/`). Editing runs in the browser with Fabric.js 6.9.1 (MIT, vendored in `static/vendor/fabric/`, loaded only on this page), so each change shows at once with no wait for the server. It works with a mouse and with touch.
+- What people can do: start from six designs (the three pack layouts plus Bold offer, Minimal and a blank page) in the business's own colours, words and photo; change any text (font, size, weight, italics, capitals, alignment, colour, line and letter spacing; double-tap to type on the poster); add headings, body text, buttons, labels, the business-name badge and the logo; add shapes (box, rounded box, circle, triangle, line, pill, star, photo frame); add, replace, crop-round, flip or set as background any library photo, or upload a new one (with its own rights box); set the background colour or a ready gradient; change size (feed 4:5, square, Status 9:16, wide 16:9) with everything rescaled; move, resize, rotate, layer, duplicate, lock, delete, see-through and shadow; undo and redo; keyboard shortcuts; Download (made in the browser, instant) and Save.
+- Fonts: Sora and Inter (JamiiTek) plus Poppins, Montserrat, Playfair Display, Bebas Neue, Pacifico and Oswald (SIL OFL, latin subsets in `static/vendor/fonts/`).
+- Save sends the design (canvas JSON, stored in `Poster.design` so the poster can be opened and changed again) and the finished PNG, which the server checks (real PNG, right size) and stores as the poster's JPEG. Pictures in a design must come from the project's own library (no outside addresses). The unsupported-claim check runs on all words in the design, against the pack's facts (or the business profile), and flags the poster "Check text".
+- A poster saved from a pack's studio page is added to that pack, so it is in "Download all". Pack posters and library posters open in the studio; "Design a new poster" on the pack page and "Design a poster" in the library start a new one.
+- `Poster` gains `layout`, `design` and `updated_at` (added to poster links so browsers show the new picture at once).
+- No new service or cost (DEC-016). The old server-side poster form stays for now under its existing address.

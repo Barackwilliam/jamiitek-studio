@@ -56,15 +56,15 @@
 
   {% if posters %}
   <section class="pk-section" aria-labelledby="pk-posters">
-    <div class="pk-section__head"><h2 id="pk-posters">{% translate "Posters" %}</h2><p>{% translate "Feed, square and Status sizes" %}</p></div>
+    <div class="pk-section__head"><h2 id="pk-posters">{% translate "Posters" %}</h2><a class="button button-small button-secondary" href="{% url 'creative_assets:design_new' project.pk %}?pack={{ pack.pk }}&amp;format=square">{% translate "Design a new poster" %}</a></div>
     <div class="pk-posters">
       {% for poster in posters %}
         <figure class="pk-poster">
-          <a href="{% url 'content_packs:poster_edit' project.pk pack.pk poster.pk %}"><img src="{{ poster.file_url }}?v={{ poster.updated_at|date:'U' }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
+          <a href="{% url 'creative_assets:design_edit' project.pk poster.pk %}"><img src="{{ poster.file_url }}?v={{ poster.updated_at|date:'U' }}" alt="{{ poster.headline }}" width="{{ poster.width }}" height="{{ poster.height }}" loading="lazy"></a>
           <figcaption>
             <span>{{ poster.size_label }}</span>
             {% if poster.flags %}<span class="pk-flag">{% translate "Check text" %}</span>{% endif %}
-            <a class="button button-small button-secondary pk-edit" href="{% url 'content_packs:poster_edit' project.pk pack.pk poster.pk %}">{% translate "Edit" %}</a>
+            <a class="button button-small button-secondary pk-edit" href="{% url 'creative_assets:design_edit' project.pk poster.pk %}">{% translate "Edit" %}</a>
             <a class="button button-small" href="{{ poster.file_url }}?v={{ poster.updated_at|date:'U' }}" download>{% translate "Download" %}</a>
           </figcaption>
         </figure>

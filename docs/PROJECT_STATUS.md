@@ -531,12 +531,12 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `creative_assets/tests/test_designs.py` (every layout at every size, with and without photo, bad photo and odd colours), a designed-style FFmpeg render in `media_production/tests/test_render.py`, and the ZIP download (contents and owner-only) in the full pack test. Full suite with `DJANGO_DEBUG=true`: 452 tests OK, 3 skipped; `makemigrations --check` clean.
 - Manual: full pack run on the fixture site; posters and video frames checked by eye; project page and pack page checked in a real Chromium (Qt WebEngine) at 1280 and 390 pixels wide.
 
-### 4.17 Verification record: Poster editor (DEC-035)
+### 4.17 Verification record: Poster design studio (DEC-035)
 
 - Date: 2026-12-28. Branch `claude/studio-poster-editor`.
-- New: `content_packs` view `poster_edit`, `PackPosterForm`, `pipeline.redraw_poster`, template `content_packs/poster_edit.html`, editor styles in `pack.css`, migration `creative_assets/0003`.
-- Tests: `apps/content_packs/tests/test_poster_edit.py` (redraw with new words, design, size and colour; old file removed; claim flag; upload needs rights; bad input refused; owner-only; posters of other packs refused). Full suite with `DJANGO_DEBUG=true`: 459 tests OK, 3 skipped.
-- Manual: editor checked in a real Chromium at 1280 and 390 pixels wide. CSS avoids `aspect-ratio` and `:has()` so older phone browsers show the design choices and photo picks.
+- New: `creative_assets/design_views.py`, template `creative_assets/design_studio.html`, `static/js/design-studio.js`, `static/css/design-studio.css`, vendored Fabric.js and fonts, migration `creative_assets/0003_poster_design`.
+- Tests: `creative_assets/tests/test_design_studio.py` (new design saved into the pack; saving again replaces the picture; claim flag; refused saves: wrong size, unknown size, bad JSON, outside or other-project pictures, broken picture; own pictures allowed; upload needs rights and reuses the same image; owner-only). Full suite with `DJANGO_DEBUG=true`: 460 tests OK, 3 skipped.
+- Manual: in a real Chromium (Qt WebEngine, Chromium 87) at 1400 and 390 pixels wide: designs load with fonts and photo, selecting a text fills the properties panel, a changed headline saves and comes back on reload, phone layout puts the canvas first and the tools under it. No CSP errors.
 
 ## 9. Development Session Handoff
 
