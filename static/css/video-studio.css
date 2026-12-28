@@ -10,8 +10,13 @@
 .vs-item canvas, .vs-item .vs-thumb { width: 3.2rem; height: 3.2rem; border-radius: 8px; background: #123563; }
 .vs-item b { display: block; font: 700 .82rem/1.2 var(--font-body); }
 .vs-item small { display: block; color: #5a667e; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-stage { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: .8rem; min-width: 0; min-height: 0; padding: 1rem;
+/* A column that centres the preview when it fits and scrolls when the made
+   video sits under it; the two empty ends shrink to nothing before any part
+   of the preview is squeezed or covered. */
+.vs-stage { display: flex; flex-direction: column; align-items: center; gap: .8rem; min-width: 0; min-height: 0; padding: 1rem;
   background: radial-gradient(#d5deec 1px, transparent 1.4px) 0 0 / 22px 22px, #eef2f8; overflow: auto; }
+.vs-stage::before, .vs-stage::after { content: ""; flex: 1 1 0; }
+.vs-stage > * { flex: none; }
 .vs-preview { line-height: 0; box-shadow: 0 24px 60px -24px rgba(11, 23, 48, .45); border-radius: 14px; overflow: hidden; background: #000; }
 .vs-preview canvas { display: block; }
 .vs-player { display: flex; align-items: center; gap: .6rem; width: min(100%, 26rem); }

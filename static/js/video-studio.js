@@ -491,6 +491,7 @@
     $("vs-download").href = url; $("vs-download").download = (D.name || "video").toLowerCase().replace(/[^a-z0-9]+/g, "-") + "." + lastExt;
     $("vs-result").hidden = false;
     setSize(wasW, wasH); previewSize(); draw(0);
+    $("vs-result").scrollIntoView({ block: "nearest", behavior: "smooth" });
     btn.disabled = false; $("vs-save").disabled = false;
     $("vs-status").textContent = t("ready");
   }
