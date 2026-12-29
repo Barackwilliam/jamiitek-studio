@@ -31,7 +31,7 @@ class DashboardTests(TestCase):
     def test_signed_in_home_is_the_dashboard(self):
         response = self.client.get("/")
         self.assertTemplateUsed(response, "creative_assets/dashboard.html")
-        self.assertContains(response, "What will you design today?")
+        self.assertContains(response, "What will you <span class=\"db-hero__accent\">design today?</span>", html=False)
         for product in PRODUCTS:
             self.assertContains(response, str(product[4]))
         self.assertContains(response, "Quick pack")

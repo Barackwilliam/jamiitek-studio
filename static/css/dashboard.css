@@ -209,3 +209,50 @@ html { overflow-x: clip; }
 .db-del-all { color: #b42318; }
 .db-hint { margin: 0 0 .8rem; color: #6b7790; font-size: .85rem; line-height: 1.45; }
 .db-designs form { margin: 0; }
+
+/* Hero, live tiles (DEC-044): a slow moving grid, a greeting, colour words and four tiles that start a design.
+   Only CSS animations, and none for people who ask for less motion. */
+.db-hero { isolation: isolate; background: #071a3a; padding-bottom: 1.6rem; }
+.db-hero > * { position: relative; z-index: 1; }
+.db-hero > .db-hero__grid { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 32px 32px; animation: dbGrid 12s linear infinite;
+  -webkit-mask-image: radial-gradient(ellipse at top, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse at top, #000 30%, transparent 80%); }
+.db-hero::after { content: ""; position: absolute; z-index: 0; left: 50%; top: -9rem; width: 34rem; height: 20rem; margin-left: -17rem; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,182,39,.28), transparent); pointer-events: none; }
+@keyframes dbGrid { to { background-position: 32px 32px; } }
+.db-pill { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 1rem; padding: .42rem .9rem; border-radius: 999px;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); font: 700 .8rem/1 var(--font-body); color: #fff; }
+.db-pill__dot { width: .5rem; height: .5rem; border-radius: 50%; background: #3ddc97; animation: dbPulse 1.8s infinite; }
+@keyframes dbPulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,151,.7); } 70%, 100% { box-shadow: 0 0 0 .55rem rgba(61,220,151,0); } }
+.db-hero__accent { background: linear-gradient(90deg, #ffb627, #ff7a3d, #ffd08a, #ffb627); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: dbFlow 6s linear infinite; }
+@keyframes dbFlow { to { background-position: 300% 0; } }
+.db-search { transition: box-shadow .2s, transform .2s; }
+.db-search:focus-within { transform: translateY(-1px); box-shadow: 0 0 0 4px rgba(255,182,39,.45), 0 18px 34px -18px rgba(0,0,0,.6); }
+.db-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: 1.4rem; text-align: left; }
+.db-bento__tile { position: relative; overflow: hidden; display: grid; align-content: start; gap: .2rem; min-height: 8.4rem; padding: .85rem;
+  border-radius: 16px; text-decoration: none; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+  transition: transform .2s, background .2s; }
+.db-bento__tile:hover, .db-bento__tile:focus-visible { transform: translateY(-3px); background: rgba(255,255,255,.14); }
+.db-bento__tile.is-hot { background: linear-gradient(140deg, rgba(255,182,39,.32), rgba(255,122,61,.2)); }
+.db-bento__tile small { font: 700 .68rem/1 var(--font-body); text-transform: uppercase; letter-spacing: .08em; color: #ffb627; }
+.db-bento__tile b { position: relative; z-index: 1; font: 800 .95rem/1.2 var(--font-head); max-width: 70%; }
+.db-bento__tile img { position: absolute; right: -.6rem; bottom: -1.4rem; width: 4.6rem; height: auto; border-radius: 6px;
+  transform: rotate(-8deg); box-shadow: 0 14px 24px -12px rgba(0,0,0,.8); transition: transform .3s; }
+.db-bento__tile:nth-child(2) img { width: 6rem; bottom: -.8rem; }
+.db-bento__tile:hover img { transform: rotate(0) translateY(-6px); }
+.db-bento__tile::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%); transform: translateX(-100%); animation: dbShine 5s ease-in-out infinite; }
+.db-bento__tile:nth-child(2)::after { animation-delay: 1.2s; } .db-bento__tile:nth-child(3)::after { animation-delay: 2.4s; } .db-bento__tile:nth-child(4)::after { animation-delay: 3.6s; }
+@keyframes dbShine { 30%, 100% { transform: translateX(100%); } }
+.db-bento__size { position: absolute; right: .8rem; bottom: .8rem; width: 4rem; height: 3.6rem; }
+.db-bento__size i { position: absolute; right: 0; bottom: 0; border: 2px dashed #ffb627; border-radius: 6px; animation: dbSize 3.5s ease-in-out infinite; }
+@keyframes dbSize { 0%, 100% { width: 1.6rem; height: 2.4rem; } 40% { width: 4rem; height: 2.2rem; } 70% { width: 2.6rem; height: 3.6rem; } }
+@media (max-width: 560px) {
+  .db-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .db-bento__tile { min-height: 7.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-hero__grid, .db-pill__dot, .db-hero__accent, .db-bento__tile::after, .db-bento__size i { animation: none; }
+}

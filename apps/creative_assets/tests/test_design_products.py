@@ -346,3 +346,28 @@ class DeleteSavedOnlineTests(StudioCase):
         self.client.logout()
         self.client.post(reverse("core:studio_delete_saved"))
         self.assertEqual(Poster.objects.count(), 1)
+
+
+class LiveTilesTests(StudioCase):
+    """The hero greets by the time of day and shows four tiles that start a design (DEC-044)."""
+
+    def test_four_tiles_start_designs(self):
+        page_ = self.client.get("/")
+        tiles = page_.context["spotlight"]
+        self.assertEqual(len(tiles), 4)
+        self.assertContains(page_, 'class="db-bento"')
+        for t in tiles:
+            self.assertTrue(t["url"].startswith(reverse("core:studio_start")))
+            self.assertEqual(self.client.get(t["url"]).status_code, 302)
+        self.assertIn("format=custom", tiles[3]["url"])
+
+    def test_greeting_and_season_follow_the_date(self):
+        from datetime import datetime
+        from apps.creative_assets.dashboard import _greeting, _spotlight
+        self.assertIn("morning", str(_greeting(datetime(2026, 12, 29, 8))))
+        self.assertIn("afternoon", str(_greeting(datetime(2026, 12, 29, 14))))
+        self.assertIn("evening", str(_greeting(datetime(2026, 12, 29, 21))))
+        self.assertEqual(str(_spotlight(datetime(2026, 12, 29, 8), None)[0]["title"]), "New Year 2027")
+        self.assertEqual(str(_spotlight(datetime(2027, 1, 5, 8), None)[0]["title"]), "New Year 2027")
+        self.assertEqual(str(_spotlight(datetime(2027, 4, 2, 8), None)[0]["title"]), "Easter")
+        self.assertIn("morning-sun", _spotlight(datetime(2027, 7, 1, 8), None)[0]["image"])

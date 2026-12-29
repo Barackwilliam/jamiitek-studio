@@ -613,6 +613,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `DeleteSavedOnlineTests` (buttons shown, one delete removes the file and returns to the dashboard, delete all removes only the person's own designs and files, needs POST and sign-in). Full suite with `DJANGO_DEBUG=true`: 517 OK, 3 skipped. The dashboard still makes 7 queries.
 - Manual, in Qt WebEngine at 390 × 844 and 1366 × 900: Delete on each design and "Delete all (2)" shown; deleting one returns to "My designs" with "Design deleted from the server.".
 
+### 4.28 Verification record: dashboard hero with live tiles (DEC-044)
+
+- Date: 2026-12-29. Same branch as 4.27.
+- Changed: `dashboard.py` (`_greeting`, `_spotlight`), `dashboard.html` (grid, greeting, colour words, four tiles), `dashboard.css` (hero styles, reduced motion), `test_dashboard.py` (heading now has a coloured part).
+- Tests: `LiveTilesTests` (four tiles that start a design, greeting and season by date). Full suite with `DJANGO_DEBUG=true`: 519 OK, 3 skipped. Dashboard still 7 queries.
+- Manual, in Qt WebEngine at 360 × 740, 390 × 844 and 1366 × 860: no sideways scroll, tiles two by two on phones and four in a row on a computer.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

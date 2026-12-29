@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
 from django.utils.translation import gettext_lazy as _, ngettext
 from django.views.decorators.http import require_http_methods, require_POST
@@ -136,6 +137,33 @@ def _start_url(kind, fmt, event="", business=None, template=""):
     return f"{reverse('core:studio_start')}?{urlencode(params)}"
 
 
+def _greeting(now):
+    hour = now.hour
+    if 5 <= hour < 12:
+        return _("Good morning, let's make something")
+    if 12 <= hour < 17:
+        return _("Good afternoon, let's make something")
+    return _("Good evening, let's make something")
+
+
+def _spotlight(now, biz):
+    """The four live tiles under the search (DEC-044): a seasonal pick, new certificates, weddings, any size."""
+    if now.month == 12 and now.day >= 10 or now.month == 1 and now.day <= 15:
+        season = ("poster", "square", "", "newyear-gold", _("Trending now"), _("New Year %(year)s") % {"year": now.year + (now.month == 12)})
+    elif now.month in (3, 4):
+        season = ("poster", "feed", "", "easter", _("Trending now"), _("Easter"))
+    else:
+        season = ("poster", "portrait", "", "morning-sun", _("Popular"), _("Good morning posts"))
+    tiles = [season,
+             ("certificate", "a4l", "", "award", _("New"), _("Certificates")),
+             ("event", "invite", "savedate", "arch", _("Weddings"), _("Invitation cards"))]
+    out = [{"label": label, "title": title, "image": f"img/templates/{kind}-{tpl}.webp",
+            "url": _start_url(kind, fmt, event, biz, tpl)} for kind, fmt, event, tpl, label, title in tiles]
+    out.append({"label": _("Any size"), "title": _("Your own size"), "image": "",
+                "url": _start_url("poster", "custom", "", biz)})
+    return out
+
+
 def design_url(project, kind, fmt, event="", template=""):
     params = {"kind": kind, "format": fmt}
     if event in EVENT_TYPES:
@@ -166,6 +194,7 @@ def dashboard(request):
                 have = set(current.assets.values_list("source_url", flat=True))
                 website_photos = len([c for c in candidate_images(current) if c["url"] not in have])
     biz = current.pk if current else None
+    now = timezone.localtime()
     tiles = [{"group": p[0], "kind": p[1], "format": p[2], "event": p[3], "title": p[4], "size": p[5],
               "image": f"img/templates/{p[6]}.webp",
               "url": _start_url(p[1], p[2], p[3], biz, p[7] if len(p) > 7 else "")} for p in PRODUCTS]
@@ -187,6 +216,7 @@ def dashboard(request):
         "kinds": Poster.Kind.choices, "rows": rows,
         "device": {"kinds": dict(Poster.Kind.choices), "formats": {k: str(v) for k, v in FORMAT_LABELS.items()},
                    "editor": reverse("creative_assets:design_new", args=[999999])}, "template_count": len(GALLERY),
+        "greeting": _greeting(now), "spotlight": _spotlight(now, biz),
     })
 
 

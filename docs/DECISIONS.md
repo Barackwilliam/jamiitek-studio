@@ -730,3 +730,10 @@ Decisions should remain stable enough to support consistent development but flex
 - The owner asked that people can delete the designs under "Saved online earlier", so the server gets space back.
 - Each design there has a Delete button, and the list has "Delete all (N)" for every design the person saved online. Both ask first in the browser, are sent as POST and only touch the signed-in person's own designs. Each design is deleted on its own so its picture file is removed from storage too.
 - Photos and logos kept online are not deleted with the designs, because older designs and the quick pack may use them; they can still be removed one by one in the library.
+
+### DEC-044: Dashboard Hero With Live Tiles
+
+- Date: 2026-12-29
+- The owner asked for five strong looks for the top of the dashboard, "active", attractive and pro, and picked the fifth: live tiles.
+- The hero keeps its search, business picker and kind chips, and adds a slow moving grid, a greeting by the time of day (morning, afternoon, evening, in the site's time zone), the words "design today?" in moving gold, and four tiles that start a design in one tap: a seasonal pick (New Year from 10 December to 15 January, Easter in March and April, morning posts otherwise), certificates, wedding invitation cards and any size.
+- It is CSS only, with no new requests beyond three template pictures already on the server, and no motion for people who ask for less. The other four looks were previews only and are not in the code.
