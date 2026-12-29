@@ -216,7 +216,8 @@ class Poster(models.Model):
         """Where this shape is used, for the content pack page."""
         return {"feed": "Feed 4:5", "square": "Square 1:1", "portrait": "Status 9:16",
                 "landscape": "Wide 16:9", "a5": "A5", "a4": "A4", "card": "85 × 55 mm",
-                "invite": "5 × 7 in"}.get(self.format, self.get_format_display())
+                "invite": "5 × 7 in", "youtube": "YouTube 16:9", "a4l": "A4 landscape",
+                "custom": f"{self.width} × {self.height}"}.get(self.format, self.get_format_display())
 
     @property
     def page_count(self):

@@ -35,6 +35,8 @@ MAX_OBJECTS = 400
 MAX_TOTAL_OBJECTS = 2400
 MAX_IMPORT = 8
 TEMPLATE_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
+# A design kept on the person's device (DEC-042) is opened by its id there.
+LOCAL_ID = re.compile(r"^d[a-z0-9]{8,48}$")
 EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "savedate", "other")
 PHONE_IN_TEXT = re.compile(r"(?<![\d+])(?:\+?255[\s-]?|0)[67]\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)")
 EMAIL_IN_TEXT = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -137,7 +139,7 @@ def _library(project):
     )
 
 
-def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
+def _editor(request, project, poster, pack, kind, fmt, event="", template="", local=""):
     from apps.content_packs.pipeline import _brand_color, _chips
     photos, logos = _library(project)
     brand = (poster.brand_color if poster else "") or _brand_color(project)
@@ -152,6 +154,7 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
         "print": {key: Poster.PRINT[key] for key in formats if key in Poster.PRINT},
         "pageLimits": Poster.MULTI_PAGE.get(kind),
         "posterId": poster.pk if poster else None,
+        "projectId": project.pk,
         "packId": pack.pk if pack else None,
         "design": poster.design if poster else None,
         "start": {
@@ -165,6 +168,7 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
             "askSize": poster is None and fmt == "custom",
             "event": event if event in EVENT_TYPES else "",
             "template": template if TEMPLATE_ID.match(template or "") else "",
+            "local": local if LOCAL_ID.match(local or "") else "",
         },
         "brand": brand,
         "name": _business_name(project, pack),
@@ -177,6 +181,7 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
             "save": reverse("creative_assets:design_save", args=[project.pk]),
             "upload": reverse("creative_assets:design_upload", args=[project.pk]),
             "photos": reverse("creative_assets:design_photos", args=[project.pk]),
+            "editor": reverse("creative_assets:design_new", args=[project.pk]),
         },
     }
     back = pack.get_absolute_url() if pack else f"{reverse('core:home')}?business={project.pk}#designs"
@@ -202,7 +207,7 @@ def design_new(request, project_pk):
     if fmt not in formats:
         fmt = formats[0]
     return _editor(request, project, None, _pack_for(project, request.GET.get("pack")), kind, fmt,
-                   request.GET.get("event", ""), request.GET.get("template", ""))
+                   request.GET.get("event", ""), request.GET.get("template", ""), request.GET.get("local", ""))
 
 
 @login_required

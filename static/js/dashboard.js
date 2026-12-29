@@ -36,9 +36,68 @@
       b.textContent = open ? b.dataset.less : b.dataset.more;
     });
   });
-  chips("data-kind", function (k) {
-    document.querySelectorAll("#db-designs li").forEach(function (li) { li.hidden = k !== "all" && li.dataset.kind !== k; });
+  var kindNow = "all";
+  function filterDesigns() {
+    document.querySelectorAll(".db-designs li").forEach(function (li) { li.hidden = kindNow !== "all" && li.dataset.kind !== kindNow; });
+  }
+  chips("data-kind", function (k) { kindNow = k; filterDesigns(); });
+
+  // Designs kept on this device (DEC-042).
+  var S = window.StudioStore, list = $("db-local"), cfg = $("db-device") ? JSON.parse($("db-device").textContent) : null;
+  function ago(ms) {
+    var m = Math.round((Date.now() - ms) / 60000);
+    if (m < 1) return list.dataset.justNow;
+    if (m < 60) return m + " min";
+    if (m < 60 * 24) return Math.round(m / 60) + " h";
+    return new Date(ms).toLocaleDateString();
+  }
+  function say(msg) { var p = $("db-device-msg"); p.textContent = msg; p.hidden = !msg; }
+  async function showDevice() {
+    if (!S || !list || !cfg || !(await S.available())) return;
+    $("db-device-box").hidden = false;
+    var designs = await S.listDesigns();
+    list.textContent = "";
+    designs.forEach(function (d) {
+      var li = document.createElement("li"); li.dataset.kind = d.kind;
+      var a = document.createElement("a");
+      a.href = cfg.editor.replace("999999", encodeURIComponent(d.projectId)) + "?kind=" + encodeURIComponent(d.kind) + "&format=" + encodeURIComponent(d.format) + "&local=" + encodeURIComponent(d.id);
+      var th = document.createElement("span"); th.className = "db-thumb";
+      if (d.thumb && /^data:image\//.test(d.thumb)) { var img = document.createElement("img"); img.src = d.thumb; img.alt = ""; img.loading = "lazy"; th.appendChild(img); }
+      var b = document.createElement("b"); b.textContent = (d.title || "").slice(0, 40);
+      var s1 = document.createElement("small");
+      s1.textContent = (cfg.kinds[d.kind] || d.kind) + " · " + (d.format === "custom" ? d.width + " × " + d.height : (cfg.formats[d.format] || d.format)) +
+        (d.pages > 1 ? " · " + d.pages + " " + list.dataset.pages : "");
+      var s2 = document.createElement("small"); s2.textContent = (d.projectName || "") + " · " + ago(d.updatedAt);
+      a.append(th, b, s1, s2);
+      var del = document.createElement("button"); del.type = "button"; del.className = "db-del"; del.textContent = list.dataset.delete;
+      del.addEventListener("click", async function () {
+        if (!window.confirm(list.dataset.confirm)) return;
+        await S.deleteDesign(d.id); showDevice();
+      });
+      li.append(a, del);
+      list.appendChild(li);
+    });
+    $("db-local-empty").hidden = designs.length > 0 || !!$("db-designs");
+    filterDesigns();
+  }
+  if ($("db-backup")) $("db-backup").addEventListener("click", async function () {
+    var blob = await S.backup(), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "jamiitek-studio-nakala-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    say(list.dataset.backedUp);
   });
+  if ($("db-restore")) $("db-restore").addEventListener("change", async function () {
+    var file = this.files[0]; this.value = "";
+    if (!file) return;
+    try {
+      var got = await S.restore(file);
+      say(list.dataset.restored.replace("%(designs)s", got.designs).replace("%(photos)s", got.photos));
+      showDevice();
+    } catch (e) { say(list.dataset.badFile); }
+  });
+  showDevice();
   var search = $("db-search");
   if (search) search.addEventListener("input", function () {
     query = this.value.trim().toLowerCase();

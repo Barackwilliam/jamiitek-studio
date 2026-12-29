@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.projects.models import Project
 
+from .design_views import FORMAT_LABELS
 from .importing import candidate_images
 from .models import ImageImportJob, Poster
 
@@ -181,7 +182,9 @@ def dashboard(request):
     return render(request, "creative_assets/dashboard.html", {
         "projects": projects, "current": current, "designs": designs, "tiles": tiles, "groups": GROUPS,
         "photos": photos, "website_photos": website_photos, "importing": importing, "analysis": analysis,
-        "kinds": Poster.Kind.choices, "rows": rows, "template_count": len(GALLERY),
+        "kinds": Poster.Kind.choices, "rows": rows,
+        "device": {"kinds": dict(Poster.Kind.choices), "formats": {k: str(v) for k, v in FORMAT_LABELS.items()},
+                   "editor": reverse("creative_assets:design_new", args=[999999])}, "template_count": len(GALLERY),
     })
 
 

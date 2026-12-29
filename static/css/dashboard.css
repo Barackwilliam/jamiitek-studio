@@ -185,3 +185,19 @@ html { overflow-x: clip; }
   .db-gimg { height: 10.4rem; }
   .db-gimg img { max-height: 9.2rem; }
 }
+
+/* Designs on this device (DEC-042) */
+.db-device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; margin-bottom: 1rem; padding: .9rem 1rem;
+  border-radius: 16px; background: #eef6ff; border: 1px solid #d4e4fb; }
+.db-device[hidden] { display: none; }
+.db-device p { margin: 0; flex: 1 1 18rem; color: #33415c; font-size: .9rem; line-height: 1.45; }
+.db-device__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.db-restore { position: relative; overflow: hidden; cursor: pointer; }
+.db-restore input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.db-device .db-device__msg { flex-basis: 100%; font-weight: 600; color: #0a2245; }
+.db-device .db-device__msg[hidden] { display: none; }
+.db-designs li { position: relative; }
+.db-del { position: absolute; top: .45rem; right: .45rem; padding: .3rem .55rem; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .92);
+  color: #b42318; font: 700 .72rem/1 var(--font-body); cursor: pointer; box-shadow: 0 4px 10px -6px rgba(10, 34, 69, .5); }
+.db-sub { margin: 1.6rem 0 .8rem; font: 800 1rem/1.2 var(--font-head); color: #5a667e; }
+#db-local:empty { display: none; }
