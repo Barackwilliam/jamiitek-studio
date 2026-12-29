@@ -20,6 +20,25 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'action="/scan/"')
         self.assertContains(response, "Create my content")
 
+    def test_home_page_shows_real_templates_that_open_in_the_studio(self):
+        # DEC-045: real templates in place of made-up cards, and no video while video is parked.
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, "img/showcase/event-classic.webp")
+        self.assertContains(response, 'class="lp-wall"')
+        self.assertContains(response, "/accounts/signup/?next=%2Fstudio%2Fnew%2F%3Fkind%3Devent%26format%3Dinvite")
+        self.assertContains(response, 'id="plans"')
+        self.assertNotContains(response, "Reel video")
+        self.assertNotContains(response, "Safari Coffee House")
+
+    def test_every_showcase_picture_exists(self):
+        from django.contrib.staticfiles import finders
+        from apps.core import landing
+        names = {name for row in landing.WALL for name in row} | set(landing.OCCASIONS)
+        names |= {c[3] for c in landing.CATEGORIES}
+        for name in sorted(names | set(landing._T)):
+            with self.subTest(name=name):
+                self.assertIsNotNone(finders.find(f"img/showcase/{name}.webp"))
+
     def test_pages_use_jamiitek_colours(self):
         # DEC-032: studio uses JamiiTek's navy and gold, not purple.
         response = self.client.get(reverse("core:home"))

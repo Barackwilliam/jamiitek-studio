@@ -620,6 +620,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `LiveTilesTests` (four tiles that start a design, greeting and season by date). Full suite with `DJANGO_DEBUG=true`: 519 OK, 3 skipped. Dashboard still 7 queries.
 - Manual, in Qt WebEngine at 360 × 740, 390 × 844 and 1366 × 860: no sideways scroll, tiles two by two on phones and four in a row on a computer.
 
+### 4.29 Verification record: public home page with real templates (DEC-045)
+
+- Date: 2026-12-30. Branch `claude/studio-landing`.
+- Changed: `apps/core/landing.py` (new: showcase list, start links), `core/views.py` (`home_context` adds it, also for the guest scan error page), `templates/core/home.html` (rewritten), `static/css/home.css` (new), `static/css/studio-theme.css` (old home rules removed), `static/img/showcase/` (30 WebP pictures and README), `core/tests/test_views.py`.
+- Tests: home shows showcase pictures and studio links and no video card; every showcase picture exists. Full suite with `DJANGO_DEBUG=true`: 521 OK, 3 skipped. The home page still makes 0 queries.
+- Manual, in Qt WebEngine at 390 × 844 and 1440 × 900: wall moves, no sideways scroll, form and links work; server answers the page in about 10 to 35 ms locally.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

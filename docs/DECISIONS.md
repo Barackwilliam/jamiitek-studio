@@ -737,3 +737,12 @@ Decisions should remain stable enough to support consistent development but flex
 - The owner asked for five strong looks for the top of the dashboard, "active", attractive and pro, and picked the fifth: live tiles.
 - The hero keeps its search, business picker and kind chips, and adds a slow moving grid, a greeting by the time of day (morning, afternoon, evening, in the site's time zone), the words "design today?" in moving gold, and four tiles that start a design in one tap: a seasonal pick (New Year from 10 December to 15 January, Easter in March and April, morning posts otherwise), certificates, wedding invitation cards and any size.
 - It is CSS only, with no new requests beyond three template pictures already on the server, and no motion for people who ask for less. The other four looks were previews only and are not in the code.
+
+### DEC-045: Public Home Page With A Wall Of Real Templates
+
+- Date: 2026-12-30
+- The owner said the public home page was not professional or attractive enough and asked for one better than Canva's. Three looks were built as previews (a moving wall of templates, the studio editor at work, a fan of cards); he picked the wall.
+- The page shows real studio templates only, drawn by the studio's own editor for made-up sample businesses and saved as small WebP pictures in `static/img/showcase/` (30 pictures, about 12 KB each). The made-up poster, "Reel video" and caption cards are gone, because video is parked (coming soon) and the cards were not real output.
+- Sections: dark hero with the website box and "No website?" link, three tilted rows of templates sliding slowly; "What will you make today?" tiles; Tanzanian holidays row; how it works (`#plans`); features; questions (says video is coming soon); final call to sign up. Every template and tile opens that template in the studio; visitors sign up first and come straight back to it (`signup?next=/studio/new/?...`).
+- CSS only (`css/home.css`), no script, no new database queries, no motion for people who ask for less. The old home rules left `studio-theme.css`. Templates with photo spaces are left out of the showcase until it can use real photos.
+
