@@ -130,7 +130,7 @@
     function defaults(kind) {
       var b = kit.D.biz || {}, phone = (b.phones || [])[0] || "";
       if (kind === "event") {
-        return { type: "wedding", lang: "sw", names: "", host: "", date: "", time: "", venue: "", rsvp: "", note: "" };
+        return { type: (kit.D.start && kit.D.start.event) || "wedding", lang: "sw", names: "", host: "", date: "", time: "", venue: "", rsvp: "", note: "" };
       }
       if (kind === "card") {
         return { person: "", title: "", company: b.name || kit.D.name || "", tagline: shortList(b.offerings, 46),
@@ -320,6 +320,40 @@
         if (info.address) items.push(fit(text(info.address, { left: W / 2, top: H - 130, width: W / 2 - m, fontSize: 26, fill: C.MUTED,
           textAlign: "right", name: "Address" }), 90, 14));
         return [items];
+      } },
+      { id: "gradient", label: "Gradient", build: async function (info) {
+        var W = kit.W(), H = kit.H(), m = 72, w = W_(info.lang);
+        var items = [kit.makeBg(new fabric.Gradient({ type: "linear", coords: { x1: 0, y1: 0, x2: W, y2: H },
+          colorStops: [{ offset: 0, color: C.DEEP }, { offset: 0.55, color: C.BRAND }, { offset: 1, color: "#ff7a3d" }] }))];
+        items.push(circle({ left: -W * 0.25, top: H * 0.55, radius: W * 0.45, fill: "rgba(255,255,255,0.07)", name: "Soft shape" }));
+        items.push(circle({ left: W * 0.55, top: -W * 0.2, radius: W * 0.4, fill: "rgba(255,255,255,0.08)", name: "Soft shape" }));
+        items.push(kit.chip({ left: m, top: m, height: 66 }));
+        var head = fit(text(info.headline || "[Your headline]", { left: m, top: m + 120, width: W - 2 * m, textAlign: "center", fontFamily: "Montserrat",
+          fontWeight: 800, fontSize: 96, lineHeight: 1.02, fill: C.WHITE, name: "Headline" }), H * 0.16, 40);
+        items.push(head);
+        var y = head.top + head.height + 20;
+        if (info.tagline) {
+          var tg = fit(text(info.tagline, { left: m + 40, top: y, width: W - 2 * m - 80, textAlign: "center", fontSize: 30, fill: "rgba(255,255,255,0.86)",
+            lineHeight: 1.4, name: "Short line" }), H * 0.1, 15);
+          items.push(tg); y += tg.height;
+        }
+        var ph = H * 0.3, pw = W * 0.72, py = y + 50;
+        var photo = await kit.photoAt(0, { x: (W - pw) / 2, y: py, w: pw, h: ph }, 40);
+        photo.set({ angle: -3, shadow: kit.shadow(50, 26, 0.45) });
+        items.push(photo);
+        var list = lines(info.offers).slice(0, 6), ly = py + ph + 60, px = m, row = 0;
+        list.forEach(function (o) {
+          var p = pill(o, { fill: "rgba(255,255,255,0.16)", color: C.WHITE, stroke: "rgba(255,255,255,0.4)", fontSize: 28 });
+          if (px + p.width > W - m) { px = m; ly += p.height + 16; row++; }
+          if (row > 2) return;
+          p.set({ left: px, top: ly }); items.push(p); px += p.width + 14;
+        });
+        var cta = button(info.phone || "[0700 000 000]", { fontSize: 44 });
+        cta.set({ left: (W - cta.width) / 2, top: H - m - cta.height - (info.address ? 50 : 0) });
+        items.push(cta);
+        if (info.address) items.push(text(info.address, { left: m, top: H - m - 36, width: W - 2 * m, textAlign: "center", fontSize: 26,
+          fill: "rgba(255,255,255,0.85)", name: "Address" }));
+        return [items];
       } }
     ];
 
@@ -405,6 +439,17 @@
         if (info.tagline) front.push(fit(text(info.tagline, { left: s, top: name.top + name.height + 50, width: W - 2 * s, textAlign: "center",
           fontSize: 26, fill: C.MUTED, charSpacing: 60, name: "Short line" }), 70, 14));
         return [front, cardBack(info, { bg: C.WHITE, ink: C.INK, accent: C.GOLD, head: "Playfair Display" })];
+      } },
+      { id: "bold", label: "Bold", build: async function (info) {
+        var W = kit.W(), H = kit.H(), s = kit.safe(), front = [kit.makeBg(kit.grad("#ffc246", "#ff8a3d"))];
+        front.push(text(initials(info.company || kit.D.name), { left: W - s - 420, top: H * 0.08, width: 460, textAlign: "right", fontFamily: "Bebas Neue",
+          fontSize: 520, lineHeight: 0.9, fill: "rgba(11,23,48,0.10)", name: "Big letters" }));
+        var name = fit(text((info.company || "[Business name]").toUpperCase(), { left: s, top: 0, width: W * 0.7, fontFamily: "Bebas Neue",
+          fontSize: 130, lineHeight: 0.92, fill: C.INK, name: "Business name", dsUpper: true }), 300, 40);
+        name.set({ top: H - s - name.height - (info.tagline ? 60 : 0) }); front.push(name);
+        if (info.tagline) front.push(fit(text(info.tagline, { left: s, top: H - s - 40, width: W - 2 * s, fontSize: 28, fontWeight: 600, fill: C.INK, name: "Short line" }), 60, 14));
+        front.push(rect({ left: s, top: s, width: 90, height: 12, fill: C.INK, name: "Accent" }));
+        return [front, cardBack(info, { bg: C.INK, ink: C.WHITE, accent: "#ffb627", qrInk: C.INK, qrBg: "#ffc246", head: "Montserrat" })];
       } }
     ];
 
@@ -619,6 +664,34 @@
         if (ew.note) { var nt = text(ew.note, { left: x, top: y, width: w, fontSize: 26 * k, fill: C.MUTED, name: "Extra line" }); items.push(nt); y += nt.height + 20; }
         if (ew.rsvp) items.push(text(ew.rsvp, { left: x, top: Math.max(y + 10, H - s - 60), width: w, fontFamily: "Sora", fontWeight: 700, fontSize: 32 * k, fill: C.BRAND, name: "RSVP" }));
         return [items];
+      } },
+      { id: "floral", label: "Soft floral", build: async function (info) {
+        var W = kit.W(), H = kit.H(), s = kit.safe(), items = [kit.makeBg(kit.grad("#fff7f5", "#fbe9e7"))];
+        // Petals: soft overlapping circles in two corners.
+        [[0.02, 0.02, 0.2, "#f3c6c8"], [0.13, -0.03, 0.14, "#eeb4b8"], [-0.04, 0.12, 0.13, "#f7d9d4"], [0.2, 0.08, 0.07, "#e9a3a9"],
+         [0.82, 0.86, 0.2, "#f3c6c8"], [0.74, 0.92, 0.13, "#eeb4b8"], [0.9, 0.76, 0.12, "#f7d9d4"], [0.7, 0.82, 0.07, "#e9a3a9"]].forEach(function (p) {
+          items.push(circle({ left: W * p[0] - W * p[2], top: H * p[1] - W * p[2] * 0.6, radius: W * p[2], fill: p[3], opacity: 0.7, name: "Petal" }));
+        });
+        items.push(new fabric.Path("M0 60 C 60 0 140 0 200 60 C 140 40 60 40 0 60 Z", { left: W * 0.2, top: H * 0.17, fill: "#8fb39a", opacity: 0.8,
+          scaleX: 0.9, scaleY: 0.9, angle: -20, name: "Leaf" }));
+        items.push(new fabric.Path("M0 60 C 60 0 140 0 200 60 C 140 40 60 40 0 60 Z", { left: W * 0.62, top: H * 0.8, fill: "#8fb39a", opacity: 0.8,
+          scaleX: 0.9, scaleY: 0.9, angle: 160, name: "Leaf" }));
+        var k = eventScale() * (H < W * 1.2 ? 0.7 : 1);
+        return [items.concat(fillBody(info, { accent: "#b8737a", ink: "#4a3436", names: "#a4545e", muted: "#8a6f71" },
+          { x: s + 70, w: W - 2 * s - 140, y: s + 120, k: k, max: k * 1.35 }, H * 0.2, H * 0.8))];
+      } },
+      { id: "emerald", label: "Emerald", build: async function (info) {
+        var W = kit.W(), H = kit.H(), s = kit.safe() + 26, gold = "#d9b46a", items = [kit.makeBg(kit.grad("#11493a", "#062219"))];
+        items.push(rect({ left: s, top: s, width: W - 2 * s, height: H - 2 * s, fill: "", stroke: gold, strokeWidth: 2.5, name: "Frame" }));
+        items.push(rect({ left: s + 18, top: s + 18, width: W - 2 * s - 36, height: H - 2 * s - 36, fill: "", stroke: gold, strokeWidth: 1, opacity: 0.7, name: "Frame" }));
+        // Art-deco fans at top and bottom.
+        for (var i = -3; i <= 3; i++) {
+          items.push(line(W / 2, s + 18, W / 2 + i * 46, s + 120, gold, 1.4, { opacity: 0.8, name: "Fan" }));
+          items.push(line(W / 2, H - s - 18, W / 2 + i * 46, H - s - 120, gold, 1.4, { opacity: 0.8, name: "Fan" }));
+        }
+        var k = eventScale() * (H < W * 1.2 ? 0.7 : 1);
+        return [items.concat(fillBody(info, { accent: gold, ink: "#eef5ef", names: gold, muted: "#b9cfc1" },
+          { x: s + 60, w: W - 2 * s - 120, y: s + 150, k: k, max: k * 1.4 }, s + 150, H - s - 150))];
       } }
     ];
 

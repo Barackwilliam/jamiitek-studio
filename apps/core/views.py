@@ -29,6 +29,10 @@ def home_context(**extra):
 
 @require_safe
 def home(request):
+    if request.user.is_authenticated:
+        # Signed in: the studio opens on one dashboard with everything (DEC-039).
+        from apps.creative_assets.dashboard import dashboard
+        return dashboard(request)
     return render(request, "core/home.html", home_context())
 
 

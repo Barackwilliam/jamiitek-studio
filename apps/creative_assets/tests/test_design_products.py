@@ -56,19 +56,16 @@ class StudioCase(TestCase):
 
 
 class ChooserTests(StudioCase):
-    def test_chooser_lists_every_product(self):
+    def test_old_chooser_address_opens_the_dashboard(self):
         response = self.client.get(reverse("creative_assets:create", args=[self.project.pk]))
-        self.assertContains(response, "What do you want to create?")
-        for value in ("poster:feed", "flyer:a5", "flyer:a4", "card:card", "profile:a4", "event:invite", "event:portrait"):
-            self.assertContains(response, f'value="{value}"')
-        self.assertContains(response, "Quick pack")
+        self.assertRedirects(response, f"/?business={self.project.pk}#create", fetch_redirect_response=False)
 
     def test_pick_opens_the_right_studio(self):
         url = reverse("creative_assets:create", args=[self.project.pk])
         response = self.client.post(url, {"pick": "card:card"})
         self.assertRedirects(response, self.new_url(kind="card", format="card"), fetch_redirect_response=False)
         bad = self.client.post(url, {"pick": "card:a4"})
-        self.assertRedirects(bad, url, fetch_redirect_response=False)
+        self.assertRedirects(bad, f"/?business={self.project.pk}#create", fetch_redirect_response=False)
 
     def test_rights_box_brings_in_the_website_photos(self):
         url = reverse("creative_assets:create", args=[self.project.pk])
@@ -77,9 +74,10 @@ class ChooserTests(StudioCase):
         found = [{"url": "https://asha.example/logo.png", "is_logo": True, "alt": ""},
                  {"url": "https://asha.example/salon.jpg", "is_logo": False, "alt": ""}]
         with mock.patch("apps.creative_assets.design_views.candidate_images", return_value=found), \
-                mock.patch("apps.creative_assets.importing.candidate_images", return_value=found):
-            page_ = self.client.get(url)
-            self.assertContains(page_, "Use the 2 photos from my website")
+                mock.patch("apps.creative_assets.importing.candidate_images", return_value=found), \
+                mock.patch("apps.creative_assets.dashboard.candidate_images", return_value=found):
+            page_ = self.client.get(f"/?business={self.project.pk}")
+            self.assertContains(page_, "We found 2 photos on your website")
             self.client.post(url, {"pick": "flyer:a5"})  # box not ticked: nothing is brought in
             self.assertFalse(ImageImportJob.objects.exists())
             self.client.post(url, {"pick": "flyer:a5", "rights": "on"})
@@ -190,7 +188,7 @@ class FlowTests(StudioCase):
                                                   status=WebsiteAnalysis.Status.COMPLETED)
         response = self.client.get(analysis.get_absolute_url())
         self.assertContains(response, "Next: choose what to create")
-        self.assertContains(response, reverse("creative_assets:create", args=[self.project.pk]))
+        self.assertContains(response, f"/?business={self.project.pk}#create")
         running = WebsiteAnalysis.objects.create(project=self.project, start_url="https://asha.example/",
                                                  status=WebsiteAnalysis.Status.RUNNING)
         self.assertNotContains(self.client.get(running.get_absolute_url()), "Next: choose what to create")
@@ -205,7 +203,7 @@ class FlowTests(StudioCase):
             "business_details": "Harusi Dar es Salaam, Februari."})
         project = Project.objects.get(business_name="Harusi ya Juma na Asha")
         self.assertEqual(project.name, "Harusi ya Juma na Asha")
-        self.assertRedirects(response, reverse("creative_assets:create", args=[project.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, f"/?business={project.pk}#create", fetch_redirect_response=False)
         form = self.client.get(reverse("projects:create") + "?studio=1")
         self.assertContains(form, "Continue to the studio")
 
@@ -215,8 +213,9 @@ class FlowTests(StudioCase):
         self.assertFalse(Project.objects.filter(business_details="x").exists())
 
     def test_home_offers_a_start_without_a_website(self):
-        response = self.client.get("/")
-        self.assertContains(response, "No website?")
+        response = self.client.get("/")  # signed in: the dashboard
         self.assertContains(response, reverse("projects:create") + "?studio=1")
         self.client.logout()
-        self.assertContains(self.client.get("/"), "/signup/?next=")
+        guest = self.client.get("/")
+        self.assertContains(guest, "No website?")
+        self.assertContains(guest, "/signup/?next=")

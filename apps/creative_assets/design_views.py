@@ -34,6 +34,8 @@ MAX_DESIGN_BYTES = 2_000_000
 MAX_OBJECTS = 400
 MAX_TOTAL_OBJECTS = 2400
 MAX_IMPORT = 8
+TEMPLATE_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
+EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "other")
 PHONE_IN_TEXT = re.compile(r"(?<![\d+])(?:\+?255[\s-]?|0)[67]\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)")
 EMAIL_IN_TEXT = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 TEXT_TYPES = {"textbox", "i-text", "itext", "text", "fabrictext"}
@@ -135,7 +137,7 @@ def _library(project):
     )
 
 
-def _editor(request, project, poster, pack, kind, fmt):
+def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
     from apps.content_packs.pipeline import _brand_color, _chips
     photos, logos = _library(project)
     brand = (poster.brand_color if poster else "") or _brand_color(project)
@@ -158,6 +160,8 @@ def _editor(request, project, poster, pack, kind, fmt):
             "photo": poster.background.file_url() if poster and poster.background_id else "",
             "logo": poster.logo.file_url() if poster and poster.logo_id else (logos[0]["url"] if logos else ""),
             "blank": poster is None and kind == Poster.Kind.POSTER,
+            "event": event if event in EVENT_TYPES else "",
+            "template": template if TEMPLATE_ID.match(template or "") else "",
         },
         "brand": brand,
         "name": _business_name(project, pack),
@@ -172,7 +176,7 @@ def _editor(request, project, poster, pack, kind, fmt):
             "photos": reverse("creative_assets:design_photos", args=[project.pk]),
         },
     }
-    back = pack.get_absolute_url() if pack else reverse("creative_assets:create", args=[project.pk])
+    back = pack.get_absolute_url() if pack else f"{reverse('core:home')}?business={project.pk}#designs"
     labels = dict(FORMAT_LABELS)
     if kind == Poster.Kind.EVENT:
         labels.update({"square": _("WhatsApp square"), "portrait": _("WhatsApp Status")})
@@ -194,7 +198,8 @@ def design_new(request, project_pk):
     fmt = request.GET.get("format") or (Poster.Format.SQUARE if kind == Poster.Kind.POSTER else formats[0])
     if fmt not in formats:
         fmt = formats[0]
-    return _editor(request, project, None, _pack_for(project, request.GET.get("pack")), kind, fmt)
+    return _editor(request, project, None, _pack_for(project, request.GET.get("pack")), kind, fmt,
+                   request.GET.get("event", ""), request.GET.get("template", ""))
 
 
 @login_required
@@ -215,54 +220,28 @@ def design_photos(request, project_pk):
     return JsonResponse({"photos": photos, "logos": logos, "importing": _import_active(project)})
 
 
-CHOICES = [
-    {"kind": "poster", "title": _lazy("Social media poster"), "text": _lazy("Feed, Status and WhatsApp posts."),
-     "sizes": [("feed", _lazy("Feed 4:5")), ("square", _lazy("Square")), ("portrait", _lazy("Status 9:16"))]},
-    {"kind": "flyer", "title": _lazy("Flyer"), "text": _lazy("Offers, price lists and events, ready to print."),
-     "sizes": [("a5", "A5"), ("a4", "A4")]},
-    {"kind": "card", "title": _lazy("Business card"), "text": _lazy("Front and back, 85 × 55 mm, with a QR code."),
-     "sizes": [("card", _lazy("Design my card"))]},
-    {"kind": "profile", "title": _lazy("Business profile"),
-     "text": _lazy("A company profile of several A4 pages to print or send as PDF."),
-     "sizes": [("a4", _lazy("Design my profile"))]},
-    {"kind": "event", "title": _lazy("Event card"),
-     "text": _lazy("Weddings, send-offs, kitchen parties, contribution cards, birthdays and more."),
-     "sizes": [("invite", _lazy("Print card 5 × 7 in")), ("portrait", _lazy("WhatsApp Status")),
-               ("square", _lazy("WhatsApp square"))]},
-]
-
-
 @login_required
 @require_http_methods(["GET", "POST"])
 def design_choose(request, project_pk):
-    """After the website report (or without a website): the owner picks what to make (DEC-038)."""
+    """Old "What do you want to create?" address: the dashboard now holds every choice (DEC-039). A POST still
+    brings in the website's photos when the box was ticked, and can open a product straight away."""
     project = _project(request, project_pk)
-    candidates = []
-    if project.website_url:
-        have = set(project.assets.values_list("source_url", flat=True))
-        candidates = [c for c in candidate_images(project) if c["url"] not in have]
+    dashboard = f"{reverse('core:home')}?business={project.pk}#create"
     if request.method == "POST":
-        if request.POST.get("rights") == "on" and candidates:
+        if request.POST.get("rights") == "on" and project.website_url:
+            have = set(project.assets.values_list("source_url", flat=True))
+            candidates = [c for c in candidate_images(project) if c["url"] not in have]
             logos = [c["url"] for c in candidates if c["is_logo"]][:1]
             photos = [c["url"] for c in candidates if not c["is_logo"]][:MAX_IMPORT - len(logos)]
-            try:
-                request_import(project, logos + photos)
-            except (ImportAlreadyRunning, ValueError):
-                pass
+            if logos + photos:
+                try:
+                    request_import(project, logos + photos)
+                except (ImportAlreadyRunning, ValueError):
+                    pass
         kind, _sep, fmt = request.POST.get("pick", "").partition(":")
         if kind in Poster.KIND_FORMATS and fmt in Poster.KIND_FORMATS[kind]:
             return redirect(f"{reverse('creative_assets:design_new', args=[project.pk])}?kind={kind}&format={fmt}")
-        return redirect("creative_assets:create", project.pk)
-    analysis = project.analyses.first() if project.website_url else None
-    return render(request, "creative_assets/create.html", {
-        "project": project,
-        "choices": CHOICES,
-        "website_photos": len(candidates),
-        "has_photos": project.assets.filter(rights_confirmed=True).exists(),
-        "importing": _import_active(project),
-        "analysis": analysis,
-        "designs": project.posters.order_by("-updated_at")[:8],
-    })
+    return redirect(dashboard)
 
 
 class DesignError(ValueError):

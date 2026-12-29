@@ -11,7 +11,7 @@ class SignupTests(TestCase):
     def test_signup_creates_user_and_logs_in(self):
         response = self.signup()
 
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
         user = get_user_model().objects.get()
         self.assertEqual(user.username, "neema@duka.co.tz")
         self.assertEqual(user.email, "neema@duka.co.tz")
@@ -54,7 +54,7 @@ class SignupTests(TestCase):
 
         response = self.client.get(reverse("signup"))
 
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
 
 
 class LoginLogoutTests(TestCase):
@@ -69,7 +69,7 @@ class LoginLogoutTests(TestCase):
             reverse("login"), {"username": "JUMA@duka.co.tz", "password": "Correct-horse-9"}
         )
 
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
 
     def test_unknown_email_fails_like_a_wrong_password(self):
         response = self.client.post(
@@ -84,7 +84,7 @@ class LoginLogoutTests(TestCase):
             reverse("login"), {"username": "juma", "password": "Correct-horse-9"}
         )
 
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
 
     def test_login_with_wrong_password_fails(self):
         response = self.client.post(reverse("login"), {"username": "juma", "password": "wrong"})
@@ -98,7 +98,7 @@ class LoginLogoutTests(TestCase):
             {"username": "juma", "password": "Correct-horse-9", "next": "https://evil.example/"},
         )
 
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
 
     def test_logout_requires_post(self):
         self.client.force_login(self.user)

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Who is this design for?" %} · JamiiTek AI Studio{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
+
+{% block content %}
+<section class="narrow db-start">
+  <p><a href="{% url 'core:home' %}">&larr; {% translate "Studio" %}</a></p>
+  <p class="db-kicker">{{ title }}</p>
+  <h1>{% translate "Who is this design for?" %}</h1>
+  {% if projects %}
+    <ul class="db-start__list">
+      {% for p in projects %}
+        <li><a class="db-start__pick" href="?kind={{ kind }}&amp;format={{ format }}{% if event %}&amp;event={{ event }}{% endif %}{% if template %}&amp;template={{ template }}{% endif %}&amp;business={{ p.pk }}"><span class="db-avatar" aria-hidden="true">{{ p.business_name|default:p.name|slice:":1"|upper }}</span>{{ p.business_name|default:p.name }}</a></li>
+      {% endfor %}
+    </ul>
+    <h2>{% translate "Or a new one" %}</h2>
+  {% else %}
+    <p class="muted">{% translate "Type the name of your business or event. No website needed; you can change every word in the design." %}</p>
+  {% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="format" value="{{ format }}">
+    {% if event %}<input type="hidden" name="event" value="{{ event }}">{% endif %}
+    {% if template %}<input type="hidden" name="template" value="{{ template }}">{% endif %}
+    {% include "includes/form_fields.html" %}
+    <div class="actions"><button type="submit" class="button">{% translate "Start designing" %}</button></div>
+  </form>
+</section>
+{% endblock %}

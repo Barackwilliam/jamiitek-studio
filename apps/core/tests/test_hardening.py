@@ -63,7 +63,7 @@ class LoginRateLimitTests(TestCase):
         for _ in range(5):
             self.login(ip="10.0.0.9")
         response = self.login(username="asha", password=PASSWORD, ip="10.0.0.9")
-        self.assertRedirects(response, reverse("projects:list"))
+        self.assertRedirects(response, reverse("core:home"))
 
     def test_one_address_trying_many_usernames_is_limited(self):
         for i in range(20):
@@ -74,17 +74,17 @@ class LoginRateLimitTests(TestCase):
     def test_success_clears_earlier_failures(self):
         for _ in range(4):
             self.login()
-        self.assertRedirects(self.login(password=PASSWORD), reverse("projects:list"))
+        self.assertRedirects(self.login(password=PASSWORD), reverse("core:home"))
         self.client.logout()
         for _ in range(4):
             self.login()
-        self.assertRedirects(self.login(password=PASSWORD), reverse("projects:list"))
+        self.assertRedirects(self.login(password=PASSWORD), reverse("core:home"))
 
     def test_lock_expires_after_the_window(self):
         for _ in range(5):
             self.login()
         RateLimitEvent.objects.update(created_at=timezone.now() - timedelta(minutes=16))
-        self.assertRedirects(self.login(password=PASSWORD), reverse("projects:list"))
+        self.assertRedirects(self.login(password=PASSWORD), reverse("core:home"))
 
     def test_only_hashes_are_stored(self):
         self.login(ip="198.51.100.7")

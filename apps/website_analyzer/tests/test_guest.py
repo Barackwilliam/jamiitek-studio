@@ -224,13 +224,13 @@ class ClaimGuestScanTests(GuestScanTestCase):
         self.assertEqual(WebsiteAnalysis.objects.count(), 1)
         self.assertRedirects(response, scan.get_absolute_url(), fetch_redirect_response=False)
 
-    def test_logging_in_with_no_scan_goes_to_projects(self):
+    def test_logging_in_with_no_scan_goes_to_the_dashboard(self):
         get_user_model().objects.create_user("juma", password=self.password)
 
         response = self.client.post(reverse("login"),
                                     {"username": "juma", "password": self.password})
 
-        self.assertRedirects(response, reverse("projects:list"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("core:home"), fetch_redirect_response=False)
 
     def test_signup_ignores_unsafe_next(self):
         response = self.client.post(
@@ -239,7 +239,7 @@ class ClaimGuestScanTests(GuestScanTestCase):
              "next": "https://evil.example/"},
         )
 
-        self.assertRedirects(response, reverse("projects:list"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("core:home"), fetch_redirect_response=False)
 
 
 class CleanupTests(GuestScanTestCase):

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -35,7 +36,7 @@ def project_create(request):
         project.save()
         messages.success(request, _("Project created."))
         if studio:
-            return redirect("creative_assets:create", project.pk)
+            return redirect(f"{reverse('core:home')}?business={project.pk}#create")
         return redirect(project)
     return render(request, "projects/project_form.html", {"form": form, "is_new": True, "studio": studio})
 
