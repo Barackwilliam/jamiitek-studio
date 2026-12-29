@@ -297,3 +297,77 @@ class OnDeviceTests(StudioCase):
         self.assertContains(page_, "Restore a backup")
         self.assertContains(page_, "Saved online earlier")
         self.assertContains(page_, "Ya zamani")
+
+
+class DeleteSavedOnlineTests(StudioCase):
+    """People can delete designs saved on the server before DEC-042, one or all, to free space (DEC-043)."""
+
+    def make(self, project=None, headline="Ya zamani"):
+        resp = self.save("poster", "square", {"version": "6", "objects": [], "headline": headline}, (1080, 1080))
+        poster = Poster.objects.order_by("-pk").first()
+        if project is not None:
+            poster.project = project
+            poster.save()
+        return poster
+
+    def stored(self, poster):
+        return poster.file.storage.exists(poster.file.name)
+
+    def test_dashboard_shows_delete_buttons(self):
+        self.make()
+        page_ = self.client.get("/")
+        self.assertContains(page_, reverse("core:studio_delete_saved"))
+        self.assertContains(page_, 'name="next" value="dashboard"')
+        self.assertContains(page_, "Delete it (1)")
+
+    def test_delete_one_returns_to_dashboard_and_removes_file(self):
+        poster = self.make()
+        self.assertTrue(self.stored(poster))
+        resp = self.client.post(reverse("creative_assets:poster_delete", args=[self.project.pk, poster.pk]),
+                                {"next": "dashboard"})
+        self.assertRedirects(resp, "/#designs", fetch_redirect_response=False)
+        self.assertFalse(Poster.objects.exists())
+        self.assertFalse(self.stored(poster))
+
+    def test_delete_all_removes_only_own_designs(self):
+        mine = [self.make(), self.make(headline="Nyingine")]
+        other_user = get_user_model().objects.create_user("juma", password="x-long-pass-2")
+        other_project = Project.objects.create(owner=other_user, name="Juma Shop")
+        theirs = self.make(project=other_project)
+        resp = self.client.post(reverse("core:studio_delete_saved"))
+        self.assertRedirects(resp, "/#designs", fetch_redirect_response=False)
+        self.assertEqual(list(Poster.objects.values_list("pk", flat=True)), [theirs.pk])
+        self.assertFalse(any(self.stored(p) for p in mine))
+        self.assertTrue(self.stored(theirs))
+
+    def test_delete_all_needs_post_and_sign_in(self):
+        self.make()
+        self.assertEqual(self.client.get(reverse("core:studio_delete_saved")).status_code, 405)
+        self.client.logout()
+        self.client.post(reverse("core:studio_delete_saved"))
+        self.assertEqual(Poster.objects.count(), 1)
+
+
+class LiveTilesTests(StudioCase):
+    """The hero greets by the time of day and shows four tiles that start a design (DEC-044)."""
+
+    def test_four_tiles_start_designs(self):
+        page_ = self.client.get("/")
+        tiles = page_.context["spotlight"]
+        self.assertEqual(len(tiles), 4)
+        self.assertContains(page_, 'class="db-bento"')
+        for t in tiles:
+            self.assertTrue(t["url"].startswith(reverse("core:studio_start")))
+            self.assertEqual(self.client.get(t["url"]).status_code, 302)
+        self.assertIn("format=custom", tiles[3]["url"])
+
+    def test_greeting_and_season_follow_the_date(self):
+        from datetime import datetime
+        from apps.creative_assets.dashboard import _greeting, _spotlight
+        self.assertIn("morning", str(_greeting(datetime(2026, 12, 29, 8))))
+        self.assertIn("afternoon", str(_greeting(datetime(2026, 12, 29, 14))))
+        self.assertIn("evening", str(_greeting(datetime(2026, 12, 29, 21))))
+        self.assertEqual(str(_spotlight(datetime(2026, 12, 29, 8), None)[0]["title"]), "New Year 2027")
+        self.assertEqual(str(_spotlight(datetime(2027, 1, 5, 8), None)[0]["title"]), "New Year 2027")
+        self.assertEqual(str(_spotlight(datetime(2027, 4, 2, 8), None)[0]["title"]), "Easter")
+        self.assertIn("morning-sun", _spotlight(datetime(2027, 7, 1, 8), None)[0]["image"])

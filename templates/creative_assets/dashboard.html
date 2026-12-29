@@ -30,7 +30,9 @@
 
   <div class="db-body">
     <section class="db-hero" id="create" aria-labelledby="db-title">
-      <h1 id="db-title">{% translate "What will you design today?" %}</h1>
+      <div class="db-hero__grid" aria-hidden="true"></div>
+      <p class="db-pill"><span class="db-pill__dot" aria-hidden="true"></span>{{ greeting }}</p>
+      <h1 id="db-title">{% translate "What will you" %} <span class="db-hero__accent">{% translate "design today?" %}</span></h1>
       <div class="db-hero__row">
         <label class="db-search"><span class="sr-only">{% translate "Search designs" %}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -49,6 +51,14 @@
       </div>
       <div class="db-chips" role="tablist" aria-label="{% translate 'Kinds of design' %}">
         {% for key, label in groups %}<button type="button" class="db-chip{% if forloop.first %} is-on{% endif %}" data-group="{{ key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
+      </div>
+      <div class="db-bento">
+        {% for t in spotlight %}
+          <a class="db-bento__tile{% if forloop.first %} is-hot{% endif %}" href="{{ t.url }}">
+            <small>{{ t.label }}</small><b>{{ t.title }}</b>
+            {% if t.image %}<img src="{% static t.image %}" alt="" width="200" height="200" loading="eager">{% else %}<span class="db-bento__size" aria-hidden="true"><i></i></span>{% endif %}
+          </a>
+        {% endfor %}
       </div>
     </section>
 
@@ -150,7 +160,14 @@
         data-just-now="{% translate 'just now' %}"></ul>
       <p class="db-empty" id="db-local-empty"{% if designs %} hidden{% endif %}>{% translate "Your designs show here. Pick anything above to make the first one." %}</p>
       {% if designs %}
-        <h3 class="db-sub">{% translate "Saved online earlier" %}</h3>
+        <div class="db-sub-row">
+          <h3 class="db-sub">{% translate "Saved online earlier" %}</h3>
+          <form method="post" action="{% url 'core:studio_delete_saved' %}" data-confirm="{% blocktranslate count counter=saved_total %}Delete your {{ counter }} design saved online? It is removed from the server and cannot be brought back.{% plural %}Delete all {{ counter }} designs saved online? They are removed from the server and cannot be brought back.{% endblocktranslate %}">
+            {% csrf_token %}
+            <button type="submit" class="button button-small button-secondary db-del-all">{% blocktranslate count counter=saved_total %}Delete it ({{ counter }}){% plural %}Delete all ({{ counter }}){% endblocktranslate %}</button>
+          </form>
+        </div>
+        <p class="db-hint">{% translate "These were saved on the server before designs moved to your device. Open one and save it to keep it on this device, or delete it to free space." %}</p>
         <ul class="db-designs" id="db-designs">
           {% for d in designs %}
             <li data-kind="{{ d.kind }}">
@@ -160,6 +177,10 @@
                 <small>{{ d.get_kind_display }} · {{ d.size_label }}{% if d.page_count > 1 %} · {% blocktranslate count counter=d.page_count %}{{ counter }} page{% plural %}{{ counter }} pages{% endblocktranslate %}{% endif %}</small>
                 <small>{{ d.project.business_name|default:d.project.name }} · {{ d.updated_at|timesince }}</small>
               </a>
+              <form method="post" action="{% url 'creative_assets:poster_delete' d.project_id d.pk %}" data-confirm="{% translate 'Delete this design from the server? This cannot be undone.' %}">
+                {% csrf_token %}<input type="hidden" name="next" value="dashboard">
+                <button type="submit" class="db-del">{% translate "Delete" %}</button>
+              </form>
             </li>
           {% endfor %}
         </ul>

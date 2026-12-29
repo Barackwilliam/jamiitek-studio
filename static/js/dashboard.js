@@ -80,6 +80,10 @@
     $("db-local-empty").hidden = designs.length > 0 || !!$("db-designs");
     filterDesigns();
   }
+  // Server designs (DEC-043): ask before a delete form is sent.
+  document.querySelectorAll("form[data-confirm]").forEach(function (f) {
+    f.addEventListener("submit", function (e) { if (!window.confirm(f.dataset.confirm)) e.preventDefault(); });
+  });
   if ($("db-backup")) $("db-backup").addEventListener("click", async function () {
     var blob = await S.backup(), a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
