@@ -693,3 +693,13 @@ Decisions should remain stable enough to support consistent development but flex
 - The old "What do you want to create?" address now sends people to the dashboard; the report, project page and library link there too.
 - Speed: the page uses only the site's own CSS and a small script, no editor code; template pictures are 24 WebP files (177 KB in all) that load lazily; 7 database queries for any number of businesses and designs. Locally the HTML comes back in about 25 ms. Render's free plan still sleeps after a quiet spell, so the first visit after that waits for the server to wake.
 - New templates: Gradient flyer, Bold business card, Soft floral and Emerald event cards. Poster templates now use the business's own words and first photo instead of examples when they have them.
+
+### DEC-040: The Studio Works Like a Phone App on Phones
+
+- Date: 2026-12-29
+- The owner reminded us that the studio must be highly mobile responsive, because most people will make their designs on their phones.
+- The editor on phones (narrower than 761 px, or a phone turned sideways) fills the whole screen like an app. The site header is hidden there (the back arrow returns to the dashboard), the top bar is two short rows (back, name, undo, redo, Save; size, PNG, Print PDF), and the tools are a bottom bar of seven equal buttons with no sideways scrolling.
+- The canvas always stays in view. A tool opens as a sheet above the tool bar and the canvas shrinks to fit above it; tapping the same tool again, or the handle on the sheet, closes it. Tapping a part of the design shows its settings as the sheet instead. "Put into the design" closes the sheet so the words show on the design. The canvas does not resize while a finger is moving a part; it waits for the finger to lift.
+- Turned sideways, the tools stand on the left and the sheet on the right, so the canvas keeps the height.
+- Fields are 16 px on phones so phones do not zoom in when you type. Bigger touch targets for style buttons and colours.
+- The dashboard on phones: no sideways page scrolling (the grid could grow past the screen), rows that scroll sideways show no scroll bar, the website box stacks the address and the button, and design pictures stay inside their frame.

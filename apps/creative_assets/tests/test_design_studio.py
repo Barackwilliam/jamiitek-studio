@@ -56,6 +56,7 @@ class DesignStudioTests(TestCase):
         page = self.client.get(url)
         self.assertContains(page, "Poster studio")
         self.assertContains(page, "fabric-6.9.1.min.js")
+        self.assertContains(page, 'id="ds-sheet-close"')  # phones close a tool sheet with it (DEC-040)
         self.assertEqual(page.context["data"]["format"], "feed")
         self.assertEqual(page.context["data"]["packId"], self.pack.pk)
         self.save(pack=self.pack.pk)

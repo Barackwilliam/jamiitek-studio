@@ -513,7 +513,7 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 
 - Date: 2026-12-28. Branch `claude/studio-jamiitek-look`.
 - `studio-theme.css` rewritten (purple overrides removed, light grid hero); `theme-color` navy.
-- Tests: full suite with `DJANGO_DEBUG=true`, new checks in `apps/core/tests/test_views.py` (navy theme colour, no forced white text on buttons).
+- Tests: full suite with `DJANGO_DEBUG=true`: 504 OK, 3 skipped; the editor page test checks the sheet handle. new checks in `apps/core/tests/test_views.py` (navy theme colour, no forced white text on buttons).
 - Visual check: pages rendered locally with WeasyPrint (no real browser was available in the session), so gradients, shadows and the gradient headline text were only checked after deploy.
 
 ### 4.15 Verification record: One-click content pack (DEC-033)
@@ -584,6 +584,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - New: `creative_assets/dashboard.py`, templates `creative_assets/dashboard.html` and `dashboard_start.html`, `static/css/dashboard.css`, `static/js/dashboard.js`, 24 template pictures in `static/img/templates/`, 4 new templates in `design-kinds.js`. Removed the chooser template and its CSS.
 - Tests: `creative_assets/tests/test_dashboard.py` (guests keep the home page; signed-in home is the dashboard with every product; every gallery picture exists; 7 queries; the chosen business is used and never someone else's; designs from every business with page count; a tile with a business opens the studio with event and template; without one it asks and creates the business; other people's business is refused and bad values fall back; login lands on the dashboard). Login, signup and guest-claim tests now expect the dashboard. Full suite with `DJANGO_DEBUG=true`: 504 tests OK, 3 skipped.
 - Manual, in Qt WebEngine (Chromium) at 1400 × 900 and 390 × 844: dashboard, tiles, gallery, search ("harusi"), group chips, business picker, "Who is this design for?", the Emerald pledge card opening from the gallery. Local timings: response 24 ms, page ready 67 ms, 32 KB of HTML.
+
+### 4.24 Verification record: studio on phones (DEC-040)
+
+- Date: 2026-12-29. Branch `claude/studio-mobile`.
+- Changed: `static/css/design-studio.css` (full-screen phone editor, sheets, landscape), `static/js/design-studio.js` (sheet open and close, refit after a finger lifts), `design_studio.html` (sheet handle), `static/css/dashboard.css` (no sideways scrolling, hidden scroll bars, 16 px fields, website box, design pictures).
+- Manual, in Qt WebEngine (Chromium) at 360 × 740, 390 × 844, 844 × 390 (sideways), 900 × 1100 and 1400 × 900: social post, business card, event card and business profile in the editor; open and close the Text, Designs and Details sheets; add a heading and edit it; the dashboard has no sideways scroll (page width = screen width); "Who is this design for?".
+- Tests: full suite with `DJANGO_DEBUG=true`: 504 OK, 3 skipped; the editor page test checks the sheet handle.
 
 ## 9. Development Session Handoff
 

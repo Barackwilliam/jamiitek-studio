@@ -160,7 +160,7 @@
 
 /* Tablet and phone */
 @media (max-width: 960px) {
-  .db { grid-template-columns: 1fr; }
+  .db { grid-template-columns: minmax(0, 1fr); }
   .db-side { position: sticky; top: 64px; z-index: 15; height: auto; flex-direction: row; align-items: center; gap: .5rem; padding: .55rem .7rem;
     border-right: 0; border-bottom: 1px solid #e3e9f3; overflow-x: auto; }
   .db-new { flex: none; padding: .6rem .85rem; font-size: .85rem; }
@@ -169,7 +169,7 @@
   .db-nav a svg { display: none; }
   .db-side__biz { display: none; }
   .db-body { padding: 1rem .9rem 2.5rem; }
-  .db-website { grid-template-columns: 1fr; }
+  .db-website { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .db-hero { padding: 1.6rem 1rem 1.1rem; border-radius: 20px; }
@@ -183,3 +183,17 @@
   .db-designs { grid-template-columns: repeat(2, 1fr); }
   .db-banner { flex-direction: column; align-items: stretch; }
 }
+
+/* Phones (DEC-040): rows that scroll sideways show no scroll bar, and fields are 16px so phones do not zoom in on them. */
+html { overflow-x: clip; }
+.db-chips, .db-photos, .db-nav, .db-side { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.db-chips::-webkit-scrollbar, .db-photos::-webkit-scrollbar, .db-nav::-webkit-scrollbar, .db-side::-webkit-scrollbar { display: none; }
+@media (max-width: 760px) {
+  .db-search input, .db-url input, .db-biz select, .db-start input, .db-start textarea, .db-start select { font-size: 16px; }
+  .db-chips button, .db-chips a { min-height: 2.5rem; }
+  .db-url { flex-wrap: wrap; }
+  .db-url input { flex: 1 1 100%; }
+  .db-url button { flex: 1 1 100%; }
+}
+.db-thumb { overflow: hidden; }
+.db-thumb img { max-height: 8.8rem; }
