@@ -703,3 +703,13 @@ Decisions should remain stable enough to support consistent development but flex
 - Turned sideways, the tools stand on the left and the sheet on the right, so the canvas keeps the height.
 - Fields are 16 px on phones so phones do not zoom in when you type. Bigger touch targets for style buttons and colours.
 - The dashboard on phones: no sideways page scrolling (the grid could grow past the screen), rows that scroll sideways show no scroll bar, the website box stacks the address and the button, and design pictures stay inside their frame.
+
+### DEC-041: Phase 1 Template Library, Custom Sizes and a Canva-like Dashboard
+
+- Date: 2026-12-29
+- The owner showed Canva's template pages as the standard and approved phase 1 of the plan: 60 new templates. He also asked that designs be flexible and adjustable, not fixed, and that the dashboard keep improving to look pro.
+- 60 new original templates in Kiswahili, drawn only with shapes, text and the business's own photos (no stock art, no cost), in `static/js/design-themes.js`: 24 social posts (offers, launch, hiring, notice, greetings, quotes, faith, Christmas, New Year, Eid, Jumaa, Easter, Independence Day), 6 YouTube thumbnails, 14 flyers (school, nursery, tuition, crusade, Sunday service, mosque talk, online course, coaching, jobs, two menus, salon, property, party), 8 event cards (save the date, kids and adult birthday, boho, art deco, garden, monogram) and 8 certificates. Together with the earlier 24 there are 84.
+- New sizes: YouTube thumbnail (1280 × 720) for posts, and a new kind, Certificate (A4 landscape, print PDF), with its own Details (person, what it is for, issuer, date, two signatures). New event type: save the date.
+- Flexible sizes: every template lays itself out from the canvas width and height, so it works at any size; changing the size of an untouched design redraws the template at the new size. Posts can have a custom size, any width and height from 200 to 4000 pixels, with common presets (link post, Facebook cover, YouTube banner, X header, Pinterest). The size is saved with the design.
+- Poster templates now show as live pictures like the other kinds. Template pictures in the editor are drawn only when they scroll into view, one at a time, so a long list stays light on phones.
+- Dashboard: "Explore what you can make" tiles are pastel cards with a real template picture (22 tiles, adding YouTube thumbnail, custom size, menu, certificate and save the date). Templates are shown in 10 rows by kind, each scrolling sideways with "See all" to open a full grid; search opens the rows and hides rows with no match. Template pictures are WebP files (about 780 KB for all 84) that load lazily.

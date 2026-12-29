@@ -110,6 +110,8 @@
         en: ["BIRTHDAY PARTY", "invite you to celebrate the birthday of", "You are invited to celebrate the birthday of"] },
       graduation: { sw: ["MAHAFALI", "wanakukaribisha kwenye sherehe ya mahafali ya", "Unakaribishwa kwenye sherehe ya mahafali ya"],
         en: ["GRADUATION PARTY", "invite you to the graduation party of", "You are invited to the graduation party of"] },
+      savedate: { sw: ["SAVE THE DATE", "wanakuomba utunze tarehe ya sherehe ya", "Tunza tarehe ya sherehe ya"],
+        en: ["SAVE THE DATE", "ask you to save the date for the celebration of", "Save the date for the celebration of"] },
       other: { sw: ["MWALIKO", "wanakukaribisha kwenye sherehe ya", "Unakaribishwa kwenye sherehe ya"],
         en: ["INVITATION", "invite you to the celebration of", "You are invited to the celebration of"] }
     };
@@ -157,7 +159,7 @@
     var CHOICES = {
       lang: [["sw", "Kiswahili"], ["en", "English"]],
       event: [["wedding", "Harusi (wedding)"], ["sendoff", "Send-off"], ["kitchen", "Kitchen party"], ["pledge", "Kadi ya mchango (pledge)"],
-        ["birthday", "Siku ya kuzaliwa (birthday)"], ["graduation", "Mahafali (graduation)"], ["other", "Other celebration"]]
+        ["birthday", "Siku ya kuzaliwa (birthday)"], ["graduation", "Mahafali (graduation)"], ["savedate", "Save the date"], ["other", "Other celebration"]]
     };
 
     // ---------------------------------------------------------------- shared blocks
@@ -695,9 +697,15 @@
       } }
     ];
 
+    // The phase 1 library (design-themes.js) adds its templates to these lists (DEC-041).
+    var X = window.dsThemes ? window.dsThemes(kit, { rect: rect, circle: circle, line: line, fit: fit, lines: lines, check: check, dot: dot,
+      flourish: flourish, ornament: ornament, fillBody: fillBody, eventWords: eventWords }) : {};
+    if (X.certFields) FIELDS.certificate = X.certFields;
+    function allDefaults(kind) { return kind === "certificate" && X.certDefaults ? X.certDefaults() : defaults(kind); }
     return {
-      templates: { flyer: FLYER, card: CARD, profile: PROFILE, event: EVENT },
-      defaults: defaults,
+      templates: { poster: X.poster || [], flyer: FLYER.concat(X.flyer || []), card: CARD, profile: PROFILE, event: EVENT.concat(X.event || []),
+        certificate: X.certificate || [] },
+      defaults: allDefaults,
       fields: FIELDS,
       choices: CHOICES,
       pageNames: { card: ["Front", "Back"] }

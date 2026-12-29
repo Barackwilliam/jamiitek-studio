@@ -225,3 +225,17 @@
   .ds-templates, .ds-templates--live { grid-template-columns: repeat(2, 1fr); }
   #ds-download, #ds-pdf { padding: 0 .6rem; font-size: .8rem; }
 }
+
+/* Custom size (DEC-041) */
+.ds-dialog { width: min(30rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1.2rem; border: 0; border-radius: 20px; color: #0b1730;
+  box-shadow: 0 30px 80px -20px rgba(11, 23, 48, .5); }
+.ds-dialog::backdrop { background: rgba(11, 23, 48, .45); }
+.ds-dialog h2 { margin: 0; font: 800 1.15rem/1.2 var(--font-head); }
+.ds-dialog .ds-row { flex-wrap: nowrap; margin-top: .9rem; }
+.ds-dialog input[type=number] { width: 100%; box-sizing: border-box; padding: .65rem .7rem; border: 1px solid var(--ds-line); border-radius: 12px; font: 600 16px/1.2 var(--font-body); color: #0b1730; }
+.ds-size-x { padding-bottom: .7rem; color: #5a667e; font-weight: 700; }
+.ds-size-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+.ds-size-presets button { padding: .45rem .7rem; border: 1px solid var(--ds-line); border-radius: 99px; background: var(--ds-soft); color: #0b1730; font: 600 .78rem/1.2 var(--font-body); cursor: pointer; }
+.ds-size-presets button:hover { border-color: #f5a623; background: #fff; }
+.ds-dialog__actions { justify-content: flex-end; }
+.ds-dialog .ds-error { margin-top: .6rem; }

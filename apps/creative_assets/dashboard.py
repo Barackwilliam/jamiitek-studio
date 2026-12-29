@@ -17,48 +17,108 @@ from .importing import candidate_images
 from .models import ImageImportJob, Poster
 
 TEMPLATE_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
-EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "other")
+EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "savedate", "other")
 
-# Every tile on the dashboard: (group, kind, format, event type, title, size line, picture style).
+# Every tile on the dashboard: (group, kind, format, event type, title, size line, preview picture).
 PRODUCTS = [
-    ("social", "poster", "feed", "", _("Social media post"), _("Instagram and Facebook · 4:5"), "feed"),
-    ("social", "poster", "square", "", _("Square post"), _("1080 × 1080"), "square"),
-    ("social", "poster", "portrait", "", _("WhatsApp Status"), _("Status and Stories · 9:16"), "story"),
-    ("social", "poster", "landscape", "", _("Wide banner"), _("Facebook cover, YouTube · 16:9"), "wide"),
-    ("print", "flyer", "a5", "", _("Flyer A5"), _("148 × 210 mm · print PDF"), "flyer"),
-    ("print", "flyer", "a4", "", _("Flyer A4"), _("210 × 297 mm · print PDF"), "flyer2"),
-    ("business", "card", "card", "", _("Business card"), _("85 × 55 mm · front and back"), "card"),
-    ("business", "profile", "a4", "", _("Business profile"), _("Company profile · A4 pages"), "profile"),
-    ("events", "event", "invite", "wedding", _("Wedding invitation"), _("Kadi ya harusi · 5 × 7 in"), "wedding"),
-    ("events", "event", "invite", "sendoff", _("Send-off card"), _("Kadi ya send-off · 5 × 7 in"), "sendoff"),
-    ("events", "event", "invite", "kitchen", _("Kitchen party"), _("Invitation · 5 × 7 in"), "kitchen"),
-    ("events", "event", "invite", "pledge", _("Pledge card"), _("Kadi ya mchango · 5 × 7 in"), "pledge"),
-    ("events", "event", "invite", "birthday", _("Birthday card"), _("Siku ya kuzaliwa · 5 × 7 in"), "birthday"),
-    ("events", "event", "invite", "graduation", _("Graduation card"), _("Mahafali · 5 × 7 in"), "graduation"),
-    ("events", "event", "portrait", "wedding", _("Event card for WhatsApp"), _("Status 9:16 · to share"), "eventstory"),
+    ("social", "poster", "feed", "", _("Instagram post"), _("Instagram and Facebook · 4:5"), "poster-promo-burst"),
+    ("social", "poster", "square", "", _("Square post"), _("1080 × 1080"), "poster-quote-dark"),
+    ("social", "poster", "portrait", "", _("WhatsApp Status"), _("Status and Stories · 9:16"), "poster-morning-sun"),
+    ("social", "poster", "youtube", "", _("YouTube thumbnail"), _("1280 × 720"), "poster-yt-bold"),
+    ("social", "poster", "landscape", "", _("Wide banner"), _("Facebook cover · 16:9"), "poster-yt-number"),
+    ("social", "poster", "custom", "", _("Custom size"), _("Any width and height"), "poster-mindset"),
+    ("print", "flyer", "a5", "", _("Flyer A5"), _("148 × 210 mm · print PDF"), "flyer-offer"),
+    ("print", "flyer", "a4", "", _("Flyer A4"), _("210 × 297 mm · print PDF"), "flyer-school"),
+    ("print", "flyer", "a5", "", _("Menu"), _("Restaurant menu · A5"), "flyer-menu-dark", "menu-dark"),
+    ("business", "card", "card", "", _("Business card"), _("85 × 55 mm · front and back"), "card-navy"),
+    ("business", "profile", "a4", "", _("Business profile"), _("Company profile · A4 pages"), "profile-corporate"),
+    ("business", "certificate", "a4l", "", _("Certificate"), _("A4 landscape · print PDF"), "certificate-classic"),
+    ("events", "event", "invite", "wedding", _("Wedding invitation"), _("Kadi ya harusi · 5 × 7 in"), "event-classic"),
+    ("events", "event", "invite", "sendoff", _("Send-off card"), _("Kadi ya send-off · 5 × 7 in"), "event-royal"),
+    ("events", "event", "invite", "kitchen", _("Kitchen party"), _("Invitation · 5 × 7 in"), "event-floral"),
+    ("events", "event", "invite", "pledge", _("Pledge card"), _("Kadi ya mchango · 5 × 7 in"), "event-emerald"),
+    ("events", "event", "invite", "birthday", _("Birthday card"), _("Siku ya kuzaliwa · 5 × 7 in"), "event-balloons"),
+    ("events", "event", "invite", "graduation", _("Graduation card"), _("Mahafali · 5 × 7 in"), "event-modern"),
+    ("events", "event", "invite", "savedate", _("Save the date"), _("Tunza tarehe · 5 × 7 in"), "event-arch"),
+    ("events", "event", "portrait", "wedding", _("Event card for WhatsApp"), _("Status 9:16 · to share"), "event-photo"),
 ]
-# The template gallery: (kind, format, event, template id, label). Pictures: static/img/templates/<kind>-<id>.webp.
-GALLERY = [
-    ("poster", "feed", "", "spotlight", _("Spotlight")), ("poster", "square", "", "split", _("Split")),
-    ("poster", "portrait", "", "story", _("Story")), ("poster", "square", "", "bold", _("Bold offer")),
-    ("poster", "feed", "", "minimal", _("Minimal")),
-    ("flyer", "a5", "", "offer", _("Offer flyer")), ("flyer", "a5", "", "prices", _("Price list")),
-    ("flyer", "a5", "", "promo", _("Bold promo")), ("flyer", "a5", "", "clean", _("Clean flyer")),
-    ("flyer", "a5", "", "gradient", _("Gradient flyer")),
-    ("card", "card", "", "navy", _("Navy card")), ("card", "card", "", "gold", _("Gold edge card")),
-    ("card", "card", "", "photo", _("Photo card")), ("card", "card", "", "minimal", _("Minimal card")),
-    ("card", "card", "", "bold", _("Bold card")),
-    ("profile", "a4", "", "corporate", _("Corporate profile")), ("profile", "a4", "", "modern", _("Modern profile")),
-    ("profile", "a4", "", "classic", _("Classic profile")),
-    ("event", "invite", "wedding", "classic", _("Classic gold")), ("event", "invite", "wedding", "royal", _("Royal")),
-    ("event", "invite", "wedding", "photo", _("Photo invitation")), ("event", "invite", "wedding", "modern", _("Modern")),
-    ("event", "invite", "wedding", "floral", _("Soft floral")), ("event", "invite", "pledge", "emerald", _("Emerald")),
+# The template gallery, in rows: (row key, title, [(kind, format, event, template id, label), ...]).
+# Pictures: static/img/templates/<kind>-<id>.webp, made from the templates themselves (see the README there).
+P, FL, EV, CE = "poster", "flyer", "event", "certificate"
+GALLERY_ROWS = [
+    ("offers", _("Offers and announcements"), [
+        (P, "feed", "", "promo-burst", _("Special offer")), (P, "square", "", "promo-split", _("Discount")),
+        (P, "portrait", "", "promo-arrival", _("New stock")), (P, "feed", "", "promo-price", _("Product price")),
+        (P, "portrait", "", "promo-neon", _("Night out")), (P, "square", "", "launch", _("Launch")),
+        (P, "feed", "", "hiring", _("We are hiring")), (P, "square", "", "notice", _("Notice")),
+        (P, "feed", "", "spotlight", _("Spotlight")), (P, "square", "", "split", _("Split")),
+        (P, "portrait", "", "story", _("Story")), (P, "square", "", "bold", _("Bold offer")), (P, "feed", "", "minimal", _("Minimal")),
+    ]),
+    ("greetings", _("Greetings and motivation"), [
+        (P, "portrait", "", "morning-sun", _("Good morning")), (P, "square", "", "morning-coffee", _("Morning smile")),
+        (P, "square", "", "thank-you", _("Thank you")), (P, "square", "", "quote-dark", _("Dark quote")),
+        (P, "feed", "", "quote-paper", _("Paper quote")), (P, "portrait", "", "mindset", _("Believe, start")),
+    ]),
+    ("holidays", _("Holidays"), [
+        (P, "feed", "", "christmas-red", _("Red Christmas")), (P, "portrait", "", "christmas-green", _("Green Christmas")),
+        (P, "square", "", "newyear-gold", _("Gold New Year")), (P, "feed", "", "newyear-confetti", _("New Year confetti")),
+        (P, "portrait", "", "eid", _("Eid Mubarak")), (P, "feed", "", "easter", _("Easter")), (P, "square", "", "uhuru", _("Independence Day")),
+    ]),
+    ("faith", _("Church and mosque"), [
+        (P, "portrait", "", "prayer", _("Prayer meeting")), (P, "square", "", "verse", _("Verse of the day")),
+        (P, "square", "", "jumaa", _("Jumaa Mubarak")), (FL, "a5", "", "church-event", _("Gospel crusade")),
+        (FL, "a5", "", "church-service", _("Sunday service")), (FL, "a5", "", "mosque", _("Mosque talk")),
+    ]),
+    ("youtube", _("YouTube thumbnails"), [
+        (P, "youtube", "", "yt-bold", _("How to")), (P, "youtube", "", "yt-face", _("Surprise")),
+        (P, "youtube", "", "yt-number", _("Top 5")), (P, "youtube", "", "yt-vlog", _("Vlog")),
+        (P, "youtube", "", "yt-tutorial", _("Lesson")), (P, "youtube", "", "yt-news", _("News")),
+    ]),
+    ("business", _("Business flyers"), [
+        (FL, "a5", "", "menu-dark", _("Dark menu")), (FL, "a5", "", "menu-fresh", _("Fresh menu")),
+        (FL, "a5", "", "salon", _("Salon")), (FL, "a5", "", "property", _("House for rent")), (FL, "a5", "", "party", _("Party")),
+        (FL, "a5", "", "offer", _("Offer flyer")), (FL, "a5", "", "prices", _("Price list")), (FL, "a5", "", "promo", _("Bold promo")),
+        (FL, "a5", "", "clean", _("Clean flyer")), (FL, "a5", "", "gradient", _("Gradient flyer")),
+    ]),
+    ("school", _("School, jobs and courses"), [
+        (FL, "a5", "", "school", _("School admission")), (FL, "a5", "", "kids", _("Nursery school")),
+        (FL, "a5", "", "tuition", _("Tuition")), (FL, "a5", "", "jobs", _("Job openings")),
+        (FL, "a5", "", "course", _("Online course")), (FL, "a5", "", "coaching", _("Coaching")),
+    ]),
+    ("events", _("Celebrations"), [
+        (EV, "invite", "wedding", "classic", _("Classic gold")), (EV, "invite", "wedding", "royal", _("Royal")),
+        (EV, "invite", "wedding", "photo", _("Photo invitation")), (EV, "invite", "wedding", "modern", _("Modern")),
+        (EV, "invite", "wedding", "floral", _("Soft floral")), (EV, "invite", "pledge", "emerald", _("Emerald")),
+        (EV, "invite", "savedate", "arch", _("Save the date arch")), (EV, "invite", "savedate", "photo-date", _("Save the date photo")),
+        (EV, "invite", "birthday", "balloons", _("Kids birthday")), (EV, "invite", "birthday", "glam", _("Black and gold")),
+        (EV, "invite", "wedding", "boho", _("Boho")), (EV, "invite", "wedding", "deco", _("Art deco")),
+        (EV, "invite", "wedding", "garden", _("Garden")), (EV, "invite", "wedding", "monogram", _("Monogram")),
+    ]),
+    ("certificates", _("Certificates"), [
+        (CE, "a4l", "", "classic", _("Classic gold")), (CE, "a4l", "", "navy", _("Modern navy")),
+        (CE, "a4l", "", "green", _("Green ribbon")), (CE, "a4l", "", "kids", _("Kids stars")),
+        (CE, "a4l", "", "award", _("Award")), (CE, "a4l", "", "completion", _("Clean modern")),
+        (CE, "a4l", "", "appreciation", _("Appreciation")), (CE, "a4l", "", "geometric", _("Triangles")),
+    ]),
+    ("cards", _("Business cards and profiles"), [
+        ("card", "card", "", "navy", _("Navy card")), ("card", "card", "", "gold", _("Gold edge card")),
+        ("card", "card", "", "photo", _("Photo card")), ("card", "card", "", "minimal", _("Minimal card")),
+        ("card", "card", "", "bold", _("Bold card")),
+        ("profile", "a4", "", "corporate", _("Corporate profile")), ("profile", "a4", "", "modern", _("Modern profile")),
+        ("profile", "a4", "", "classic", _("Classic profile")),
+    ]),
 ]
-SEARCH_WORDS = {"poster": "poster post status instagram facebook tangazo", "flyer": "flyer tangazo bei price print",
+GALLERY = [item for _key, _title, items in GALLERY_ROWS for item in items]
+SEARCH_WORDS = {"poster": "poster post status instagram facebook tangazo youtube thumbnail",
+                "flyer": "flyer tangazo bei price print menyu menu",
                 "card": "business card kadi ya biashara qr", "profile": "business profile company wasifu kampuni",
-                "event": "event card kadi harusi wedding sherehe send-off mchango pledge invitation mwaliko"}
-GALLERY_GROUPS = [("all", _("All")), ("poster", _("Posters")), ("flyer", _("Flyers")), ("card", _("Business cards")),
-                  ("profile", _("Business profile")), ("event", _("Celebrations"))]
+                "event": "event card kadi harusi wedding sherehe send-off mchango pledge invitation mwaliko birthday save the date",
+                "certificate": "certificate cheti tuzo award shule school"}
+ROW_WORDS = {"offers": "ofa punguzo tangazo sale discount", "greetings": "salamu asubuhi motisha nukuu quote asante",
+             "holidays": "sikukuu krismasi christmas mwaka mpya new year eid idd pasaka easter uhuru",
+             "faith": "kanisa msikiti ibada maombi prayer church mosque jumaa", "youtube": "youtube thumbnail video",
+             "business": "biashara menyu saluni nyumba party", "school": "shule watoto kazi kozi tuition jobs course",
+             "events": "sherehe harusi birthday", "certificates": "cheti vyeti certificate", "cards": "kadi profile"}
 GROUPS = [("all", _("All")), ("social", _("Social media")), ("print", _("Flyers")), ("business", _("Business")),
           ("events", _("Celebrations"))]
 
@@ -103,10 +163,16 @@ def dashboard(request):
             if not photos and not importing:
                 have = set(current.assets.values_list("source_url", flat=True))
                 website_photos = len([c for c in candidate_images(current) if c["url"] not in have])
-    tiles = [{"group": g, "kind": k, "format": f, "event": e, "title": t, "size": s, "art": a,
-              "url": _start_url(k, f, e, current.pk if current else None)} for g, k, f, e, t, s, a in PRODUCTS]
-    gallery = [{"kind": k, "label": label, "image": f"img/templates/{k}-{t}.webp", "search": f"{label} {SEARCH_WORDS[k]}".lower(),
-                "url": _start_url(k, f, e, current.pk if current else None, t)} for k, f, e, t, label in GALLERY]
+    biz = current.pk if current else None
+    tiles = [{"group": p[0], "kind": p[1], "format": p[2], "event": p[3], "title": p[4], "size": p[5],
+              "image": f"img/templates/{p[6]}.webp",
+              "url": _start_url(p[1], p[2], p[3], biz, p[7] if len(p) > 7 else "")} for p in PRODUCTS]
+    rows = []
+    for key, title, items in GALLERY_ROWS:
+        rows.append({"key": key, "title": title, "items": [
+            {"kind": k, "label": label, "image": f"img/templates/{k}-{t}.webp", "shape": "wide" if f in ("youtube", "a4l", "card") else "",
+             "search": f"{label} {title} {ROW_WORDS[key]} {SEARCH_WORDS[k]}".lower(), "url": _start_url(k, f, e, biz, t)}
+            for k, f, e, t, label in items]})
     counts = {p.pk: 0 for p in projects}
     for d in Poster.objects.filter(project__owner=request.user).values_list("project_id", flat=True):
         counts[d] = counts.get(d, 0) + 1
@@ -115,7 +181,7 @@ def dashboard(request):
     return render(request, "creative_assets/dashboard.html", {
         "projects": projects, "current": current, "designs": designs, "tiles": tiles, "groups": GROUPS,
         "photos": photos, "website_photos": website_photos, "importing": importing, "analysis": analysis,
-        "kinds": Poster.Kind.choices, "gallery": gallery, "gallery_groups": GALLERY_GROUPS,
+        "kinds": Poster.Kind.choices, "rows": rows, "template_count": len(GALLERY),
     })
 
 
@@ -151,6 +217,6 @@ def dashboard_start(request):
     return render(request, "creative_assets/dashboard_start.html", {
         "form": form, "kind": kind, "format": fmt, "event": event, "template": template,
         "projects": request.user.projects.all(),
-        "title": next((t for _g, k, f, e, t, _s, _a in PRODUCTS if k == kind and f == fmt and e == event),
+        "title": next((p[4] for p in PRODUCTS if p[1] == kind and p[2] == fmt and p[3] == event),
                       dict(Poster.Kind.choices).get(kind)),
     })

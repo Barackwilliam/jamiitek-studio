@@ -4,7 +4,7 @@
 {% block title %}{{ studio_title }} · {{ project.name }} · JamiiTek{% endblock %}
 {% block main_class %}full ds-main{% endblock %}
 {% block body_class %}ds-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'vendor/qrcode/qrcode-1.4.4.js' %}" defer></script><script src="{% static 'js/design-kinds.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'vendor/qrcode/qrcode-1.4.4.js' %}" defer></script><script src="{% static 'js/design-themes.js' %}" defer></script><script src="{% static 'js/design-kinds.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 {{ data|json_script:"ds-data" }}
@@ -25,6 +25,31 @@
       <button type="button" class="button button-small" id="ds-save">{% translate "Save" %}</button>
     </div>
   </div>
+
+  <dialog class="ds-dialog" id="ds-size-dialog" aria-labelledby="ds-size-title">
+    <form method="dialog" id="ds-size-form">
+      <h2 id="ds-size-title">{% translate "Custom size" %}</h2>
+      <p class="ds-hint">{% translate "Any width and height in pixels. Your design is resized to fit." %}</p>
+      <div class="ds-row">
+        <label class="ds-field ds-grow">{% translate "Width" %}<input type="number" id="ds-size-w" inputmode="numeric" min="200" max="4000" step="1" required></label>
+        <span class="ds-size-x" aria-hidden="true">×</span>
+        <label class="ds-field ds-grow">{% translate "Height" %}<input type="number" id="ds-size-h" inputmode="numeric" min="200" max="4000" step="1" required></label>
+      </div>
+      <div class="ds-size-presets">
+        <button type="button" data-size="1200x628">{% translate "Link post" %} 1200 × 628</button>
+        <button type="button" data-size="820x312">{% translate "Facebook cover" %} 820 × 312</button>
+        <button type="button" data-size="2560x1440">{% translate "YouTube banner" %} 2560 × 1440</button>
+        <button type="button" data-size="1500x500">{% translate "X header" %} 1500 × 500</button>
+        <button type="button" data-size="1080x1080">{% translate "Square" %} 1080 × 1080</button>
+        <button type="button" data-size="1000x1500">{% translate "Pinterest" %} 1000 × 1500</button>
+      </div>
+      <p class="ds-error" id="ds-size-error" hidden>{% translate "Use sizes from 200 to 4000 pixels." %}</p>
+      <div class="ds-row ds-dialog__actions">
+        <button type="button" class="button button-small button-secondary" id="ds-size-cancel">{% translate "Cancel" %}</button>
+        <button type="submit" class="button button-small">{% translate "Use this size" %}</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="ds-body">
     <nav class="ds-tabs" aria-label="{% translate 'Tools' %}">
@@ -49,15 +74,7 @@
       {% endif %}
       <div class="ds-pane" data-pane="designs">
         <h2>{% translate "Start from a design" %}</h2>
-        {% if kind != "poster" %}<div class="ds-templates ds-templates--live" id="ds-kind-templates"></div>{% else %}
-        <div class="ds-templates">
-          <button type="button" data-template="spotlight"><b class="ds-thumb ds-thumb--spotlight"><i></i><i></i><i></i></b>{% translate "Spotlight" %}</button>
-          <button type="button" data-template="split"><b class="ds-thumb ds-thumb--split"><i></i><i></i><i></i></b>{% translate "Split" %}</button>
-          <button type="button" data-template="story"><b class="ds-thumb ds-thumb--story"><i></i><i></i><i></i></b>{% translate "Story" %}</button>
-          <button type="button" data-template="bold"><b class="ds-thumb ds-thumb--bold"><i></i><i></i><i></i></b>{% translate "Bold offer" %}</button>
-          <button type="button" data-template="minimal"><b class="ds-thumb ds-thumb--minimal"><i></i><i></i><i></i></b>{% translate "Minimal" %}</button>
-          <button type="button" data-template="blank"><b class="ds-thumb ds-thumb--blank"></b>{% translate "Blank page" %}</button>
-        </div>{% endif %}
+        <div class="ds-templates ds-templates--live" id="ds-kind-templates"></div>
         <p class="ds-hint">{% translate "Tap any part of the poster to change it. Double-tap a text to type on it." %}</p>
       </div>
 

@@ -35,7 +35,7 @@ MAX_OBJECTS = 400
 MAX_TOTAL_OBJECTS = 2400
 MAX_IMPORT = 8
 TEMPLATE_ID = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
-EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "other")
+EVENT_TYPES = ("wedding", "sendoff", "kitchen", "pledge", "birthday", "graduation", "savedate", "other")
 PHONE_IN_TEXT = re.compile(r"(?<![\d+])(?:\+?255[\s-]?|0)[67]\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)")
 EMAIL_IN_TEXT = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 TEXT_TYPES = {"textbox", "i-text", "itext", "text", "fabrictext"}
@@ -43,13 +43,13 @@ DEFAULT_LAYOUT = {"feed": "spotlight", "square": "split", "portrait": "story", "
 FORMAT_LABELS = {
     "feed": _lazy("Feed 4:5"), "square": _lazy("Square 1:1"), "portrait": _lazy("Status 9:16"), "landscape": _lazy("Wide 16:9"),
     "a5": _lazy("A5 · 148 × 210 mm"), "a4": _lazy("A4 · 210 × 297 mm"), "card": _lazy("85 × 55 mm"),
-    "invite": _lazy("Print card 5 × 7 in"),
+    "invite": _lazy("Print card 5 × 7 in"), "youtube": _lazy("YouTube thumbnail"), "a4l": _lazy("A4 landscape · 297 × 210 mm"), "custom": _lazy("Custom size…"),
 }
 # What each studio is called, for the editor title and the chooser (DEC-038).
 KIND_TITLES = {
     Poster.Kind.POSTER: _lazy("Poster studio"), Poster.Kind.FLYER: _lazy("Flyer studio"),
     Poster.Kind.CARD: _lazy("Business card studio"), Poster.Kind.PROFILE: _lazy("Business profile studio"),
-    Poster.Kind.EVENT: _lazy("Event card studio"),
+    Poster.Kind.EVENT: _lazy("Event card studio"), Poster.Kind.CERTIFICATE: _lazy("Certificate studio"),
 }
 
 
@@ -146,7 +146,9 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
         "kind": kind,
         "format": fmt,
         "formats": list(formats),
-        "sizes": {key: Poster.SIZES[key] for key in formats},
+        "sizes": {key: (Poster.size_for(key, poster.width, poster.height) if poster and poster.format == "custom"
+                        else Poster.size_for(key, request.GET.get("w"), request.GET.get("h"))) for key in formats},
+        "customLimits": Poster.CUSTOM_LIMITS,
         "print": {key: Poster.PRINT[key] for key in formats if key in Poster.PRINT},
         "pageLimits": Poster.MULTI_PAGE.get(kind),
         "posterId": poster.pk if poster else None,
@@ -160,6 +162,7 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template=""):
             "photo": poster.background.file_url() if poster and poster.background_id else "",
             "logo": poster.logo.file_url() if poster and poster.logo_id else (logos[0]["url"] if logos else ""),
             "blank": poster is None and kind == Poster.Kind.POSTER,
+            "askSize": poster is None and fmt == "custom",
             "event": event if event in EVENT_TYPES else "",
             "template": template if TEMPLATE_ID.match(template or "") else "",
         },
@@ -299,7 +302,7 @@ def _check_design(design, project, kind=Poster.Kind.POSTER):
     return _check_page(design, project, counter)
 
 
-def _picture(upload, fmt):
+def _picture(upload, size):
     if upload is None or upload.size > MAX_PICTURE_BYTES:
         raise DesignError(_("The poster picture is missing or too large."))
     try:
@@ -309,7 +312,6 @@ def _picture(upload, fmt):
         raise DesignError(_("The poster picture could not be read.")) from exc
     if image.format != "PNG":
         raise DesignError(_("The poster picture could not be read."))
-    size = Poster.SIZES[fmt]
     if abs(image.width - size[0]) > 4 or abs(image.height - size[1]) > 4:
         raise DesignError(_("The poster picture has the wrong size."))
     image = image.convert("RGB")
@@ -338,13 +340,13 @@ def design_save(request, project_pk):
     try:
         design = json.loads(raw)
         texts = _check_design(design, project, kind)
-        picture = _picture(request.FILES.get("picture"), fmt)
+        width, height = Poster.size_for(fmt, request.POST.get("width"), request.POST.get("height"))
+        picture = _picture(request.FILES.get("picture"), (width, height))
     except (ValueError, TypeError) as exc:
         message = str(exc) if isinstance(exc, DesignError) else _("The design could not be read.")
         return JsonResponse({"error": message}, status=400)
 
     pack = _pack_for(project, request.POST.get("pack"), poster)
-    width, height = Poster.SIZES[fmt]
     with transaction.atomic():
         if poster is None:
             poster = Poster(project=project, layout="custom", kind=kind)
