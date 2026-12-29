@@ -19,7 +19,9 @@ WORKER_STALE_AFTER = timedelta(minutes=2)
 def home_context(**extra):
     """What the home page shows about the free scan; no database queries,
     so the page stays fast for visitors."""
+    from .landing import landing_context
     return {
+        **landing_context(),
         "guest_pages": settings.GUEST_SCAN_MAX_PAGES,
         "guest_findings": settings.GUEST_SCAN_FINDINGS_SHOWN,
         "guest_per_day": settings.GUEST_SCANS_PER_IP_PER_DAY,

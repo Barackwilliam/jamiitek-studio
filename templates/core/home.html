@@ -1,77 +1,178 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
-{% block title %}{% translate "JamiiTek AI Studio · Posters, videos and captions from your website" %}{% endblock %}
-{% block description %}{% translate "Turn your business website into ready marketing: posters, short videos and captions made from your real information." %}{% endblock %}
-{% block body_class %}studio-home{% endblock %}
+{% block title %}{% translate "JamiiTek AI Studio · Posters, flyers, wedding cards and certificates in minutes" %}{% endblock %}
+{% block description %}{% translate "Free design studio for Tanzanian businesses and families: posters, WhatsApp Status, flyers, menus, wedding cards, certificates and business cards, filled with your own details. Works on your phone." %}{% endblock %}
+{% block body_class %}studio-home lp{% endblock %}
 {% block main_class %}full{% endblock %}
 {% block messages_class %} container{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
 
 {% block content %}
-<section class="st-hero" aria-labelledby="hero-title">
-  <div class="container st-hero__grid">
-    <div class="st-hero__copy">
-      <p class="st-kicker"><span aria-hidden="true"></span>{% translate "AI Marketing Studio" %}</p>
-      <h1 id="hero-title">{% translate "Your website, turned into" %} <em>{% translate "ready marketing" %}</em></h1>
-      <p class="st-lede">{% translate "Posters, short videos and captions made from your real business information." %}</p>
-
-      <form class="st-form" method="post" action="{% url 'scan:start' %}">
-        {% csrf_token %}
-        <label for="scan-url" class="visually-hidden">{% translate "Website address" %}</label>
-        <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
-               placeholder="{% translate 'yourbusiness.co.tz' %}" value="{{ scan_url|default:'' }}" required maxlength="2048"
-               {% if scan_error %}aria-invalid="true" aria-describedby="scan-error"{% endif %}>
-        <button type="submit" class="st-btn">{% if user.is_authenticated %}{% translate "Start a project" %}{% else %}{% translate "Create my content" %}{% endif %}</button>
-      </form>
-      {% if scan_error %}
-        <p class="scan-error st-error" id="scan-error" role="alert">{{ scan_error }}{% if not user.is_authenticated %} <a href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}</p>
-      {% endif %}
-      <p class="st-note st-note--nosite">
-        {% translate "No website?" %}
-        {% if user.is_authenticated %}<a href="{% url 'projects:create' %}?studio=1">{% translate "Start with your business name" %}</a>{% else %}<a href="{% url 'signup' %}?next={% filter urlencode:'' %}{% url 'projects:create' %}?studio=1{% endfilter %}">{% translate "Start with your business name" %}</a>{% endif %}
-      </p>
-      <p class="st-note">
-        {% if user.is_authenticated %}
-          <a href="{% url 'projects:list' %}">{% translate "Go to my projects" %}</a>
-        {% else %}
-          {% translate "Free account · No card" %} · <a href="{% url 'login' %}">{% translate "Log in" %}</a>
-        {% endif %}
-      </p>
-    </div>
-
-    <div class="st-gallery" aria-label="{% translate 'Examples of what the studio makes' %}">
-      <figure class="st-tile st-poster">
-        <span class="st-chip">{% translate "Poster" %}</span>
-        <div class="st-poster__art" aria-hidden="true"><i></i><i></i><i></i></div>
-        <figcaption>
-          <strong>Safari Coffee House</strong>
-          <span>{% translate "Fresh Arusha coffee, every morning" %}</span>
-          <b>0712 000 000</b>
-        </figcaption>
-      </figure>
-      <figure class="st-tile st-video">
-        <span class="st-chip">{% translate "Reel video" %}</span>
-        <span class="st-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
-        <figcaption><strong>0:15</strong><span>MP4 · 9:16</span></figcaption>
-      </figure>
-      <figure class="st-tile st-caption">
-        <span class="st-chip">{% translate "Caption" %}</span>
-        <p>{% translate "Start your day right. Our beans come straight from Arusha farms. Visit us today." %}</p>
-        <span class="st-tags">#coffee #arusha</span>
-      </figure>
+<section class="lp-hero lp-hero--wall" aria-labelledby="hero-title">
+  <div class="lp-hero__glow" aria-hidden="true"></div>
+  <div class="lp-wrap lp-hero__copy">
+    <p class="lp-kicker"><span aria-hidden="true"></span>{% blocktranslate with n=template_total %}{{ n }} templates · Made for Tanzania{% endblocktranslate %}</p>
+    <h1 id="hero-title">{% translate "Designs that make your business" %} <em>{% translate "look world class" %}</em></h1>
+    <p class="lp-lede">{% translate "Posters, WhatsApp Status, flyers, wedding cards, certificates and business cards, filled with your own details. Free, and made for your phone." %}</p>
+    <form class="lp-start" method="post" action="{% url 'scan:start' %}">
+      {% csrf_token %}
+      <label for="scan-url" class="visually-hidden">{% translate "Website address" %}</label>
+      <span class="lp-start__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></span>
+      <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
+             placeholder="{% translate 'yourbusiness.co.tz' %}" value="{{ scan_url|default:'' }}" required maxlength="2048"
+             {% if scan_error %}aria-invalid="true" aria-describedby="scan-error"{% endif %}>
+      <button type="submit" class="lp-btn lp-btn--gold">{% translate "Create my content" %}</button>
+    </form>
+    {% if scan_error %}<p class="scan-error lp-error" id="scan-error" role="alert">{{ scan_error }}{% if not user.is_authenticated %} <a href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}</p>{% endif %}
+    <p class="lp-note">{% translate "No website?" %} <a href="{% url 'signup' %}?next={% filter urlencode:'' %}{% url 'projects:create' %}?studio=1{% endfilter %}">{% translate "Start with your business name" %}</a><span class="lp-note__b"><span aria-hidden="true"> · </span>{% translate "Free account · No card" %} · <a href="{% url 'login' %}">{% translate "Log in" %}</a></span></p>
+    <ul class="lp-chips" aria-label="{% translate 'Popular designs' %}">
+      {% for c in categories %}<li><a href="{{ c.href }}">{{ c.title }}</a></li>{% endfor %}
+    </ul>
+  </div>
+  <div class="lp-wall" aria-hidden="true">
+    <div class="lp-wall__tilt">
+      {% for row in wall %}
+      <div class="lp-wall__row lp-wall__row--{{ forloop.counter }}">
+        <div class="lp-wall__track">
+          {% for t in row %}<img class="lp-shape--{{ t.shape }}" src="{% static t.src %}" alt="" width="{{ t.w }}" height="{{ t.h }}" decoding="async"{% if forloop.parentloop.counter > 1 %} loading="lazy"{% endif %}>{% endfor %}
+          {% for t in row %}<img class="lp-shape--{{ t.shape }}" src="{% static t.src %}" alt="" width="{{ t.w }}" height="{{ t.h }}" decoding="async" loading="lazy">{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<section class="st-band" id="plans" aria-labelledby="how-title">
-  <div class="container">
-    <h2 id="how-title" class="visually-hidden">{% translate "How it works" %}</h2>
-    <ol class="st-steps">
-      <li><b>1</b><span>{% translate "Add your website" %}</span></li>
-      <li><b>2</b><span>{% translate "Check your business details" %}</span></li>
-      <li><b>3</b><span>{% translate "Get posters, videos and captions" %}</span></li>
+<section class="lp-sec lp-cats" aria-labelledby="cats-title">
+  <div class="lp-wrap">
+    <header class="lp-head">
+      <p class="lp-eyebrow">{% translate "Start here" %}</p>
+      <h2 id="cats-title">{% translate "What will you make today?" %}</h2>
+      <p>{% blocktranslate with n=template_total %}{{ n }} ready templates. Pick one, change the words and colours, and download.{% endblocktranslate %}</p>
+    </header>
+    <ul class="lp-cats__grid">
+      {% for c in categories %}
+      <li class="lp-cat lp-cat--{{ c.key }}">
+        <a href="{{ c.href }}">
+          <span class="lp-cat__pic"><img src="{% static c.pic.src %}" alt="" width="{{ c.pic.w }}" height="{{ c.pic.h }}" loading="lazy" decoding="async"></span>
+          <strong>{{ c.title }}</strong>
+          <small>{{ c.sub }}</small>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="lp-sec lp-occ" aria-labelledby="occ-title">
+  <div class="lp-wrap">
+    <header class="lp-head lp-head--row">
+      <div>
+        <p class="lp-eyebrow">{% translate "Made for Tanzania" %}</p>
+        <h2 id="occ-title">{% translate "Every holiday and occasion, ready on time" %}</h2>
+      </div>
+      <p>{% translate "Krismasi, Mwaka Mpya, Eid, Pasaka, Uhuru, Ijumaa and more, written in Kiswahili and ready to share on WhatsApp." %}</p>
+    </header>
+    <ul class="lp-occ__row">
+      {% for t in occasions %}
+      <li><a href="{{ t.href }}" class="lp-occ__item lp-shape--{{ t.shape }}">
+        <img src="{% static t.src %}" alt="{{ t.label }}" width="{{ t.w }}" height="{{ t.h }}" loading="lazy" decoding="async">
+        <span>{{ t.label }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="lp-sec lp-how" id="plans" aria-labelledby="how-title">
+  <div class="lp-wrap">
+    <header class="lp-head">
+      <p class="lp-eyebrow">{% translate "How it works" %}</p>
+      <h2 id="how-title">{% translate "Your details, in every design" %}</h2>
+      <p>{% translate "Give us your website, or just your business name. The studio puts your name, phone, prices and services into the templates for you." %}</p>
+    </header>
+    <ol class="lp-how__steps">
+      <li>
+        <span class="lp-how__n">1</span>
+        <div class="lp-how__vis lp-how__vis--url" aria-hidden="true"><i>yourbusiness.co.tz</i><b></b></div>
+        <h3>{% translate "Add your website or name" %}</h3>
+        <p>{% translate "No website? Type your business name and phone. That is enough." %}</p>
+      </li>
+      <li>
+        <span class="lp-how__n">2</span>
+        <div class="lp-how__vis lp-how__vis--facts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <h3>{% translate "We fill in your details" %}</h3>
+        <p>{% translate "Your name, phone, address, services and prices go straight into each template." %}</p>
+      </li>
+      <li>
+        <span class="lp-how__n">3</span>
+        <div class="lp-how__vis lp-how__vis--out" aria-hidden="true"><img src="{% static 'img/showcase/flyer-menu-dark.webp' %}" alt="" width="560" height="793" loading="lazy" decoding="async"><b>PDF</b><b>PNG</b></div>
+        <h3>{% translate "Edit, download, share" %}</h3>
+        <p>{% translate "Change anything, then download a picture for WhatsApp or a print-ready PDF." %}</p>
+      </li>
     </ol>
-    <p class="st-cross">{% translate "Only need a website score?" %} <a href="https://scan.jamiitek.co.tz/">{% translate "Try JamiiTek Scan" %} &rarr;</a></p>
+  </div>
+</section>
+
+<section class="lp-sec lp-feat" aria-labelledby="feat-title">
+  <div class="lp-wrap">
+    <header class="lp-head">
+      <p class="lp-eyebrow">{% translate "Why people switch" %}</p>
+      <h2 id="feat-title">{% translate "Everything a small business needs to look big" %}</h2>
+    </header>
+    <ul class="lp-feat__grid">
+      <li class="lp-feat__big">
+        <span class="lp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>
+        <h3>{% translate "Made for your phone" %}</h3>
+        <p>{% translate "A full-screen editor with big buttons. Design a wedding card on the bus and send it before you get home." %}</p>
+        <div class="lp-phone" aria-hidden="true"><img src="{% static 'img/showcase/poster-eid.webp' %}" alt="" width="520" height="924" loading="lazy" decoding="async"></div>
+      </li>
+      <li>
+        <span class="lp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg></span>
+        <h3>{% translate "Print-ready PDF" %}</h3>
+        <p>{% translate "300 dpi with cutting lines, so the printer gets it right the first time." %}</p>
+      </li>
+      <li>
+        <span class="lp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg></span>
+        <h3>{% translate "Any size you need" %}</h3>
+        <p>{% translate "Status, Instagram, YouTube, A5, A4, cards or your own width and height." %}</p>
+      </li>
+      <li>
+        <span class="lp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <h3>{% translate "Your designs stay with you" %}</h3>
+        <p>{% translate "Saved on your own device, with a backup file you can open on a new phone." %}</p>
+      </li>
+      <li>
+        <span class="lp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 8-7 9"/><path d="m13 21 4-10 4 10M14.5 17.5h5"/></svg></span>
+        <h3>{% translate "Kiswahili and English" %}</h3>
+        <p>{% translate "Cards and posters come with ready words in Kiswahili or English." %}</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="lp-sec lp-faq" aria-labelledby="faq-title">
+  <div class="lp-wrap lp-faq__in">
+    <h2 id="faq-title">{% translate "Questions people ask" %}</h2>
+    <div class="lp-faq__list">
+      <details><summary>{% translate "Is it free?" %}</summary><p>{% translate "Yes. Create a free account with your email. No card is needed." %}</p></details>
+      <details><summary>{% translate "I don't have a website. Can I still use it?" %}</summary><p>{% translate "Yes. Start with your business name, or make a wedding card, certificate or Status post for your own event." %}</p></details>
+      <details><summary>{% translate "Can I print what I make?" %}</summary><p>{% translate "Yes. Flyers, cards, certificates and invitations download as PDF at 300 dpi, with cutting lines for business cards and invitations." %}</p></details>
+      <details><summary>{% translate "Where are my designs kept?" %}</summary><p>{% translate "On your own phone or computer. Use the backup button to move them to a new device." %}</p></details>
+      <details><summary>{% translate "Can it make videos?" %}</summary><p>{% translate "Video is coming soon. Today the studio makes pictures and print designs." %}</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="lp-cta" aria-labelledby="cta-title">
+  <div class="lp-wrap lp-cta__in">
+    <h2 id="cta-title">{% translate "Your next design is a few taps away" %}</h2>
+    <p>{% translate "Free account. No card. Works on any phone." %}</p>
+    <div class="lp-cta__btns">
+      <a class="lp-btn lp-btn--gold" href="{% url 'signup' %}">{% translate "Start designing free" %}</a>
+      <a class="lp-btn lp-btn--ghost" href="https://scan.jamiitek.co.tz/">{% translate "Check my website score" %} &rarr;</a>
+    </div>
   </div>
 </section>
 {% endblock %}
