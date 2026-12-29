@@ -123,7 +123,7 @@
     function badge(str, cx, cy, r, fill, ink, o) {
       var b = star(cx, cy, r, r * 0.86, 18, { fill: fill, name: "Badge" });
       var t = text(str, Object.assign({ left: cx - r * 0.8, width: r * 1.6, textAlign: "center", fontFamily: "Sora", fontWeight: 800,
-        fontSize: r * 0.42, lineHeight: 0.95, fill: ink, name: "Badge text" }, o || {}));
+        fontSize: r * 0.3, lineHeight: 0.95, fill: ink, name: "Badge text" }, o || {}));
       fit(t, r * 1.2, 14);
       t.set({ top: cy - t.height / 2 });
       return [b, t];
@@ -148,8 +148,8 @@
     async function promoBurst() {
       var s = S(), W = s.W, H = s.H, u = s.u, m = 64 * u, w = words(), items = [kit.makeBg(diag("#ffcf3f", "#ff7a3d", W, H))];
       items.push(circle({ left: W * 0.55, top: -W * 0.25, radius: W * 0.5, fill: "rgba(255,255,255,0.18)", name: "Circle" }));
-      var ph = s.wide ? H * 0.78 : Math.min(H * 0.48, W * 0.8), pw = s.wide ? W * 0.42 : ph;
-      var px = s.wide ? W - pw - m : (W - pw) / 2, py = s.wide ? (H - ph) / 2 : H * 0.2;
+      var ph = s.wide ? H * 0.78 : (s.tall ? Math.min(H * 0.48, W * 0.8) : H * 0.38), pw = s.wide ? W * 0.42 : ph;
+      var px = s.wide ? W - pw - m : (W - pw) / 2, py = s.wide ? (H - ph) / 2 : H * (s.tall ? 0.2 : 0.14);
       var photo = await kit.photoAt(0, { x: px, y: py, w: pw, h: ph }, 0, true);
       photo.shadow = kit.shadow(40, 20, 0.3); items.push(photo);
       items = items.concat(badge("[30%]\nPUNGUZO", px + pw * 0.88, py + ph * 0.14, 120 * u, "#0b1730", "#ffcf3f"));

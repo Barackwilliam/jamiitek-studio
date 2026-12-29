@@ -713,3 +713,13 @@ Decisions should remain stable enough to support consistent development but flex
 - Flexible sizes: every template lays itself out from the canvas width and height, so it works at any size; changing the size of an untouched design redraws the template at the new size. Posts can have a custom size, any width and height from 200 to 4000 pixels, with common presets (link post, Facebook cover, YouTube banner, X header, Pinterest). The size is saved with the design.
 - Poster templates now show as live pictures like the other kinds. Template pictures in the editor are drawn only when they scroll into view, one at a time, so a long list stays light on phones.
 - Dashboard: "Explore what you can make" tiles are pastel cards with a real template picture (22 tiles, adding YouTube thumbnail, custom size, menu, certificate and save the date). Templates are shown in 10 rows by kind, each scrolling sideways with "See all" to open a full grid; search opens the rows and hides rows with no match. Template pictures are WebP files (about 780 KB for all 84) that load lazily.
+
+### DEC-042: Designs Are Kept on the Person's Device
+
+- Date: 2026-12-29
+- The owner asked whether people's designs and work could be kept on their own phone instead of his database, and said yes to doing it with a backup file to move them.
+- The editor saves designs in the browser's own storage (IndexedDB) on this phone or computer, with a small picture for the dashboard. Photos and logos uploaded in the editor are shrunk in the browser (photos to 1600 px, logos to 800 px) and kept there too. The server keeps accounts, businesses and the website photos it brings in; new designs and uploads no longer go to the database or the file storage.
+- A design on the device opens by its id (`?local=…`, checked on the server only for its shape). Opening a design that is not on this device says so and points to the backup.
+- Dashboard "My designs" lists the designs on this device, with Delete, "Back up my designs" (downloads one file with every design and photo) and "Restore a backup" (adds the designs from the file; a design already here is kept if it is newer). A line says the designs live on this device.
+- Designs saved online before this change stay where they are, untouched, under "Saved online earlier". Opening and saving one keeps a copy on the device; the online copy is not changed or deleted.
+- The browser is asked to keep the data (persistent storage), but clearing the browser or changing phones loses it without a backup. Where the browser has no IndexedDB, the editor saves online as before. The quick pack (posters made on the server) is unchanged.

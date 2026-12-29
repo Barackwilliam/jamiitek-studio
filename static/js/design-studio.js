@@ -57,6 +57,8 @@
   var size = D.sizes[D.format] || [1080, 1080];
   var W = size[0], H = size[1], zoom = 1;
   var canvas, history = [], future = [], busy = false, dirty = false, posterId = D.posterId;
+  // Designs and uploaded photos are kept on this device when the browser allows it (DEC-042).
+  var STORE = window.StudioStore, onDevice = false, localId = null, localCreated = null;
 
   var PHONE = window.matchMedia("(max-width: 760px), (max-height: 520px) and (max-width: 1000px)");
   function phone() { return PHONE.matches; }
@@ -580,7 +582,8 @@
   async function redo() { if (!future.length) return; var s = future.pop(); history.push(s); await restore(s); markDirty(true); refreshUndo(); }
   function refreshUndo() { $("ds-undo").disabled = history.length < 2; $("ds-redo").disabled = !future.length; }
   function status(msg) { $("ds-status").textContent = msg; }
-  function markDirty(value) { dirty = value; status(value ? t("unsaved") : (posterId ? t("saved") : "")); }
+  function savedText() { return localId ? t("saved-device") : (posterId ? t("saved") : ""); }
+  function markDirty(value) { dirty = value; status(value ? t("unsaved") : savedText()); }
 
   function lockState(o) {
     if (o.dsRole === "bg") { o.set({ selectable: false, evented: false }); return; }
@@ -952,10 +955,51 @@
     upload.querySelector("input[type=file]").addEventListener("change", function () { uploadImage(upload, this); });
   }
 
+  // Shrink a picture in the browser: a photo to 1600 px (JPEG), a logo to 800 px (PNG, keeps see-through parts).
+  function shrink(file, max, type) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();  // a data: address, because the page's security rules allow data: pictures but not blob:
+      fr.onerror = function () { reject(new Error(t("not-image"))); };
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL(type, 0.86));
+        };
+        img.onerror = function () { reject(new Error(t("not-image"))); };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  async function uploadOnDevice(form, input) {
+    var file = input.files[0], logo = form.querySelector("[name=logo]").checked;
+    if (!form.querySelector("[name=rights]").checked) throw new Error(t("rights"));
+    if (file.size > 15 * 1024 * 1024) throw new Error(t("too-big"));
+    if (!/^image\//.test(file.type || "")) throw new Error(t("not-image"));
+    var url = await shrink(file, logo ? 800 : 1600, logo ? "image/png" : "image/jpeg");
+    var thumb = await shrink(file, 240, "image/jpeg");
+    var rec = await STORE.savePhoto({ projectId: D.projectId, logo: logo, url: url, thumb: thumb });
+    return { item: { id: rec.id, url: url, thumb: thumb }, logo: logo };
+  }
   async function uploadImage(form, input) {
     var err = $("ds-upload-error");
     err.hidden = true;
     if (!input.files.length) return;
+    if (onDevice) {
+      try {
+        var got = await uploadOnDevice(form, input);
+        (got.logo ? D.logos : D.photos).unshift(got.item);
+        renderPhotos();
+        input.value = "";
+        var sel = active();
+        if (replaceMode && sel && (isImage(sel) || sel.dsRole === "frame")) { replaceMode = false; await replacePhoto(sel, got.item.url); }
+        else { await addPicture(got.item.url, got.logo); record(); }
+      } catch (e) { err.textContent = e.message; err.hidden = false; input.value = ""; }
+      return;
+    }
     var fd = new FormData();
     fd.append("image", input.files[0]);
     if (form.querySelector("[name=rights]").checked) fd.append("rights", "on");
@@ -1109,13 +1153,40 @@
       }
       var pt = 72 / 25.4;
       saveBlob(buildPdf(images, mmW * pt, mmH * pt, info2.bleed * pt), safeName() + ".pdf");
-      status(dirty ? t("unsaved") : (posterId ? t("saved") : ""));
+      status(dirty ? t("unsaved") : savedText());
     } catch (e) { status(t("pdf-failed")); }
     btn.disabled = false;
+  }
+  function firstText(page) {
+    var best = null;
+    ((page && page.objects) || []).forEach(function (x) {
+      if (!/text/i.test(x.type || "") || !(x.text || "").trim()) return;
+      var size = (x.fontSize || 0) * (x.scaleY || 1);
+      if (!best || size > best.size) best = { size: size, text: x.text };
+    });
+    return best ? best.text.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+  }
+  async function saveOnDevice() {
+    var list = allPages(), design;
+    if (pages) design = { pages: list, info: info };
+    else { design = canvas.toObject(EXTRA); if (KIND !== "poster") design.info = info; }
+    var thumb = await renderPage(list[0], Math.min(1, 480 / Math.max(W, H)), "jpeg", 0.82);
+    var rec = await STORE.saveDesign({ id: localId || undefined, createdAt: localCreated || undefined, projectId: D.projectId, projectName: D.name,
+      kind: KIND, format: D.format, width: Math.round(W), height: Math.round(H), pages: list.length, title: firstText(list[0]) || D.name,
+      thumb: thumb, design: design, fromServer: posterId || null });
+    localId = rec.id; localCreated = rec.createdAt;
+    var url = D.urls.editor + "?kind=" + encodeURIComponent(KIND) + "&format=" + encodeURIComponent(D.format) + "&local=" + encodeURIComponent(localId);
+    if (window.history && location.pathname + location.search !== url) window.history.replaceState(null, "", url);
   }
   async function save() {
     var btn = $("ds-save");
     btn.disabled = true; status(t("saving"));
+    if (onDevice) {
+      try { await saveOnDevice(); markDirty(false); }
+      catch (e) { status(t("failed")); }
+      btn.disabled = false;
+      return;
+    }
     try {
       var fd = new FormData(), design;
       var list = allPages();
@@ -1192,8 +1263,28 @@
     if (fabric.cache && fabric.cache.clearFontCache) fabric.cache.clearFontCache();
   }
 
+  async function openFromDevice() {
+    onDevice = STORE ? await STORE.available() : false;
+    if (!onDevice) return;
+    if (D.start.local) {
+      var rec = await STORE.getDesign(D.start.local);
+      if (rec && String(rec.projectId) === String(D.projectId) && rec.kind === KIND) {
+        localId = rec.id; localCreated = rec.createdAt; D.design = rec.design; D.start.askSize = false;
+        if (rec.format === "custom") D.sizes.custom = [rec.width, rec.height];
+        if (D.sizes[rec.format]) D.format = rec.format;
+        var sz = D.sizes[D.format]; W = sz[0]; H = sz[1];
+      } else {
+        D.start.missing = true;
+      }
+    }
+    var photos = await STORE.listPhotos(D.projectId);
+    for (var i = photos.length - 1; i >= 0; i--) {
+      (photos[i].logo ? D.logos : D.photos).unshift({ id: photos[i].id, url: photos[i].url, thumb: photos[i].thumb || photos[i].url });
+    }
+  }
   async function start() {
     $("ds-loading").textContent = t("loading");
+    try { await openFromDevice(); } catch (e) { onDevice = false; }
     fabric.Object.prototype.transparentCorners = false;
     fabric.Object.prototype.cornerColor = "#f5a623";
     fabric.Object.prototype.cornerStrokeColor = "#ffffff";
@@ -1236,6 +1327,7 @@
     templateMark = lastTemplate ? 1 : 0;
     refreshUndo();
     markDirty(false);
+    if (D.start.missing) status(t("not-found"));
 
     canvas.on("object:modified", record);
     canvas.on("text:changed", function () { syncProps(); recordSoon(); });

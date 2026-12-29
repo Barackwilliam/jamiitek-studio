@@ -599,6 +599,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: new `PhaseOneTests` (YouTube size, certificate studio and save, save the date start, custom size saved and reopened, sizes outside the limits refused) and dashboard tests (every row shown, every tile and template picture exists and its size is allowed, at least 84 templates, no repeats). Full suite with `DJANGO_DEBUG=true`: 510 OK, 3 skipped.
 - Manual, in Qt WebEngine (Chromium): all 60 new templates drawn at their sizes and looked over (overlaps fixed); dashboard at 1400 × 900 and 390 × 844 (no sideways page scroll; rows scroll sideways; "See all"; search "harusi"); custom size dialog and preset; certificate editor with Details. Dashboard HTML 71 KB, response about 30 ms locally.
 
+### 4.26 Verification record: designs on the device (DEC-042)
+
+- Date: 2026-12-29. Branch `claude/studio-on-device`.
+- New: `static/js/studio-store.js` (IndexedDB designs and photos, backup and restore). Changed: `design-studio.js` (save and open on the device, uploads shrunk and kept on the device, data: pictures because the page's rules do not allow blob: pictures), `design_views.py` (project id, editor address, checked device id), `dashboard.py`, `dashboard.html`, `dashboard.js`, `dashboard.css`, `models.py` (size names for the new sizes). Two template fixes (offer badge, kids certificate) with their pictures redrawn.
+- Tests: `OnDeviceTests` (editor data, bad device ids ignored, dashboard backup buttons and old designs kept). Full suite with `DJANGO_DEBUG=true`: 513 OK, 3 skipped.
+- Manual, in Qt WebEngine (Chromium) at 390 × 844: save a design (address gets `?local=`, "Saved on this device"), upload a photo (kept on the device, added to the design), the dashboard lists it with Delete and the backup box, reopening it from the dashboard brings back all its parts, backup file made (82 KB with one design and one photo) and restored.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

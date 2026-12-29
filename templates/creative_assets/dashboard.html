@@ -5,7 +5,7 @@
 {% block main_class %}full db-main{% endblock %}
 {% block body_class %}db-page{% endblock %}
 {% block messages_class %} container{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/studio-store.js' %}" defer></script><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <div class="db" id="top">
@@ -128,16 +128,29 @@
     </section>
 
     <section class="db-section" id="designs" aria-labelledby="designs-title">
+      {{ device|json_script:"db-device" }}
       <div class="db-head">
         <h2 id="designs-title">{% translate "My designs" %}</h2>
-        {% if designs %}
-          <div class="db-chips db-chips--small" aria-label="{% translate 'Show' %}">
-            <button type="button" class="db-chip is-on" data-kind="all" aria-pressed="true">{% translate "All" %}</button>
-            {% for value, label in kinds %}<button type="button" class="db-chip" data-kind="{{ value }}" aria-pressed="false">{{ label }}</button>{% endfor %}
-          </div>
-        {% endif %}
+        <div class="db-chips db-chips--small" aria-label="{% translate 'Show' %}">
+          <button type="button" class="db-chip is-on" data-kind="all" aria-pressed="true">{% translate "All" %}</button>
+          {% for value, label in kinds %}<button type="button" class="db-chip" data-kind="{{ value }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+        </div>
       </div>
+      <div class="db-device" id="db-device-box" hidden>
+        <p>{% translate "Your designs are saved on this device, in this browser. Make a backup to keep them safe or to open them on another phone or computer." %}</p>
+        <div class="db-device__actions">
+          <button type="button" class="button button-small" id="db-backup">{% translate "Back up my designs" %}</button>
+          <label class="button button-small button-secondary db-restore">{% translate "Restore a backup" %}<input type="file" id="db-restore" accept="application/json,.json"></label>
+        </div>
+        <p class="db-device__msg" id="db-device-msg" role="status" hidden></p>
+      </div>
+      <ul class="db-designs" id="db-local" data-delete="{% translate 'Delete' %}" data-confirm="{% translate 'Delete this design from this device? This cannot be undone.' %}"
+        data-pages="{% translate 'pages' %}" data-restored="{% translate 'Restored: %(designs)s designs and %(photos)s photos.' %}"
+        data-bad-file="{% translate 'This file is not a JamiiTek Studio backup.' %}" data-backed-up="{% translate 'Backup saved to your downloads.' %}"
+        data-just-now="{% translate 'just now' %}"></ul>
+      <p class="db-empty" id="db-local-empty"{% if designs %} hidden{% endif %}>{% translate "Your designs show here. Pick anything above to make the first one." %}</p>
       {% if designs %}
+        <h3 class="db-sub">{% translate "Saved online earlier" %}</h3>
         <ul class="db-designs" id="db-designs">
           {% for d in designs %}
             <li data-kind="{{ d.kind }}">
@@ -150,8 +163,6 @@
             </li>
           {% endfor %}
         </ul>
-      {% else %}
-        <p class="db-empty">{% translate "Your designs show here. Pick anything above to make the first one." %}</p>
       {% endif %}
     </section>
 

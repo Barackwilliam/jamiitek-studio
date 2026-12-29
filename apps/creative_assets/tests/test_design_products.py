@@ -269,3 +269,31 @@ class PhaseOneTests(StudioCase):
         response = self.client.post(self.save_url, {"kind": "poster", "format": "custom", "width": 50, "height": 9000,
                                                     "design": json.dumps(page("Ofa")), "picture": png((50, 9000))})
         self.assertEqual(response.status_code, 400)
+
+
+class OnDeviceTests(StudioCase):
+    """Designs and uploaded photos are kept in the browser (DEC-042); the editor only says which one to open."""
+
+    def test_editor_knows_the_business_and_the_device_design(self):
+        page_ = self.client.get(self.new_url(kind="poster", format="square", local="dmy81ast7bcd65a0399ba6465"))
+        data = page_.context["data"]
+        self.assertEqual(data["projectId"], self.project.pk)
+        self.assertEqual(data["start"]["local"], "dmy81ast7bcd65a0399ba6465")
+        self.assertEqual(data["urls"]["editor"], reverse("creative_assets:design_new", args=[self.project.pk]))
+        self.assertContains(page_, "studio-store.js")
+        self.assertContains(page_, "Saved on this device")
+
+    def test_a_bad_device_id_is_ignored(self):
+        for bad in ("../x", "D123", "d1", "d" + "a" * 60, "<script>"):
+            page_ = self.client.get(self.new_url(kind="poster", format="square") + f"&local={bad}")
+            self.assertEqual(page_.context["data"]["start"]["local"], "")
+
+    def test_dashboard_offers_backup_and_keeps_old_designs(self):
+        Poster.objects.create(project=self.project, headline="Ya zamani", width=1080, height=1080, file="x.jpg")
+        page_ = self.client.get("/")
+        self.assertContains(page_, "studio-store.js")
+        self.assertContains(page_, 'id="db-device"')
+        self.assertContains(page_, "Back up my designs")
+        self.assertContains(page_, "Restore a backup")
+        self.assertContains(page_, "Saved online earlier")
+        self.assertContains(page_, "Ya zamani")
