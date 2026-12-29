@@ -3,7 +3,7 @@
 **Project:** JamiiTek AI Marketing Studio  
 **Document:** Project Status and Progress Tracking  
 **Version:** 1.1  
-**Last Updated:** 2026-12-28  
+**Last Updated:** 2026-12-29  
 **Overall Status:** Planning and Documentation  
 **Budget constraint:** Zero budget (see `docs/DECISIONS.md`, DEC-016)
 
@@ -577,6 +577,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `creative_assets/tests/test_design_products.py` (chooser and picks, website photos only with the box ticked, every studio page and its data, typed phone and email without a website, fallbacks for an unknown kind or size, photos endpoint, saving a two-sided card, page counts, outside pictures on a later page, flyer and event sizes, event words not flagged, a saved design keeps its kind, the classic form's sizes, report and project page links, starting without a website, home page link). `website_analyzer` test for the signed-in scan now expects the report. Full suite with `DJANGO_DEBUG=true`: 489 tests OK, 3 skipped.
 - Manual, in a real Chromium (Qt WebEngine 6) at 1400 × 900 and 390 × 844, with a local test business (5 photos, facts) and an event project without a website: chooser, every studio (flyer A5 and A4 with all 4 designs, card front and back with QR, profile 5 pages and page switching, event card filled from Details in Kiswahili, Royal design, WhatsApp Status size), Save, and Print PDF. PDFs checked with pdfinfo and pdfimages: card 2 pages of 91 × 61 mm, A4 flyer 2480 × 3506 pixels at 300 ppi, profile 5 A4 pages (1.9 MB), event card 133 × 184 mm. No errors in the browser console.
 - Not tried: a real phone (memory for a 5-page A4 PDF at 300 dpi), and the website photo download on the live site.
+
+### 4.23 Verification record: studio dashboard (DEC-039)
+
+- Date: 2026-12-29. Branch `claude/studio-dashboard`.
+- New: `creative_assets/dashboard.py`, templates `creative_assets/dashboard.html` and `dashboard_start.html`, `static/css/dashboard.css`, `static/js/dashboard.js`, 24 template pictures in `static/img/templates/`, 4 new templates in `design-kinds.js`. Removed the chooser template and its CSS.
+- Tests: `creative_assets/tests/test_dashboard.py` (guests keep the home page; signed-in home is the dashboard with every product; every gallery picture exists; 7 queries; the chosen business is used and never someone else's; designs from every business with page count; a tile with a business opens the studio with event and template; without one it asks and creates the business; other people's business is refused and bad values fall back; login lands on the dashboard). Login, signup and guest-claim tests now expect the dashboard. Full suite with `DJANGO_DEBUG=true`: 504 tests OK, 3 skipped.
+- Manual, in Qt WebEngine (Chromium) at 1400 × 900 and 390 × 844: dashboard, tiles, gallery, search ("harusi"), group chips, business picker, "Who is this design for?", the Emerald pledge card opening from the gallery. Local timings: response 24 ms, page ready 67 ms, 32 KB of HTML.
 
 ## 9. Development Session Handoff
 

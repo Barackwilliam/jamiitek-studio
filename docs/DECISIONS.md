@@ -682,3 +682,14 @@ Decisions should remain stable enough to support consistent development but flex
 - QR codes (website, else a WhatsApp link to the first phone number) are drawn as one vector shape with qrcode-generator 1.4.4 (MIT, vendored in `static/vendor/qrcode/`). New fonts for event cards and the profile: Great Vibes and Cormorant Garamond (SIL OFL).
 - Print PDF: made in the browser, no server work (DEC-016, Render free). Each page is drawn again at 300 dpi and saved as a JPEG inside a small PDF written in `design-studio.js`; the page is the paper's size with the bleed, and a TrimBox marks where the printer cuts. On screen a dashed line shows the cut; it is not in the picture, PNG or PDF. PNG downloads the page that is open.
 - The classic server-side poster form only offers the social sizes.
+
+### DEC-039: One Studio Dashboard, Like Canva
+
+- Date: 2026-12-29
+- The owner asked that touching the studio opens one big, advanced dashboard with everything, where people choose right there, like Canva, because people did not understand where to go. He asked that it be amazing and very fast (under 0.5 seconds), with modern templates of every kind.
+- Signed in, the studio's home address (`/`, the "AI Studio" link) is the dashboard; logging in and signing up land there. Guests still see the public home page.
+- The dashboard holds: a search box and a business picker ("For"); 17 product tiles filtered by group (social media, flyers, business, celebrations), including wedding, send-off, kitchen party, pledge, birthday and graduation cards, the quick pack and a blank design; a template gallery with real pictures of 24 templates; "Start from your website" (the website report, then designs); my designs from every business, filterable by kind; businesses; photos and logo; a banner to bring in website photos.
+- A tile or template opens `studio/new/` (`core:studio_start`), which goes straight to the studio for the chosen business, or first asks who the design is for (a business, or a new one with just a name). The studio takes `template` and `event` so the gallery choice and the kind of celebration open directly.
+- The old "What do you want to create?" address now sends people to the dashboard; the report, project page and library link there too.
+- Speed: the page uses only the site's own CSS and a small script, no editor code; template pictures are 24 WebP files (177 KB in all) that load lazily; 7 database queries for any number of businesses and designs. Locally the HTML comes back in about 25 ms. Render's free plan still sleeps after a quiet spell, so the first visit after that waits for the server to wake.
+- New templates: Gradient flyer, Bold business card, Soft floral and Emerald event cards. Poster templates now use the business's own words and first photo instead of examples when they have them.

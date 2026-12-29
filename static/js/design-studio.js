@@ -145,8 +145,9 @@
     return g;
   }
   async function photoInto(box, radius, round) {
-    if (D.start.photo) {
-      try { return cover(await loadImage(D.start.photo), box, radius, round); } catch (e) { /* fall back below */ }
+    var url = D.start.photo || (D.photos && D.photos[0] && D.photos[0].url);
+    if (url) {
+      try { return cover(await loadImage(url), box, radius, round); } catch (e) { /* fall back below */ }
     }
     return placeholder(box, radius, round);
   }
@@ -189,12 +190,15 @@
   }
 
   // ------------------------------------------------------------------ templates (match the pack posters)
+  // Poster words: the poster's own, else the business's facts, else examples to change.
   function words() {
-    var s = D.start;
+    var s = D.start, b = D.biz || {}, phone = (b.phones || [])[0];
+    var about = String(b.description || "").split(/(?<=[.!?])\s/)[0] || "";
+    if (about.length > 110) about = about.slice(0, 109).replace(/\s+\S*$/, "") + "…";
     return {
-      head: s.headline || (s.blank ? "Your headline here" : D.name || "Your headline"),
-      sub: s.subtext || (s.blank ? "Say what you offer in a few words" : ""),
-      cta: s.cta || (s.blank ? "Call 0700 000 000" : "")
+      head: s.headline || b.name || D.name || "Your headline here",
+      sub: s.subtext || about || "Say what you offer in a few words",
+      cta: s.cta || (phone ? "Call " + phone : "Call 0700 000 000")
     };
   }
   var TEMPLATES = {
@@ -1136,12 +1140,14 @@
       await canvas.loadFromJSON(D.design);
       canvas.getObjects().forEach(lockState);
     } else if (KIND !== "poster") {
-      lastTemplate = kindTemplates()[0].id;
+      var wanted = kindTemplates().find(function (x) { return x.id === D.start.template; });
+      lastTemplate = (wanted || kindTemplates()[0]).id;
       var built = await buildPages(lastTemplate);
       if (pages) { pages = built.map(pageJSON); await canvas.loadFromJSON(pages[0]); canvas.getObjects().forEach(lockState); }
       else built[0].forEach(function (o) { canvas.add(o); });
     } else {
-      lastTemplate = D.start.blank ? "blank" : (TEMPLATES[D.start.layout] ? D.start.layout : "spotlight");
+      lastTemplate = TEMPLATES[D.start.template] ? D.start.template
+        : (D.start.blank ? "blank" : (TEMPLATES[D.start.layout] ? D.start.layout : "spotlight"));
       var items = await TEMPLATES[lastTemplate]();
       items.forEach(function (o) { canvas.add(o); });
     }
@@ -1185,7 +1191,14 @@
     bindPanels();
     bindKeys();
     openTab(KIND !== "poster" && !D.design ? "details" : "designs");
-    window.dsStudio = { canvas: canvas, select: function (name) { var o = canvas.getObjects().find(function (x) { return x.name === name; }); if (o) { canvas.setActiveObject(o); syncProps(); canvas.requestRenderAll(); } return !!o; } };
+    window.dsStudio = { canvas: canvas,
+      setInfo: function (o) { Object.assign(info, o || {}); return true; },
+      renderTemplate: function (id, width) {
+        window.dsThumb = null;
+        buildPages(id).then(function (built) { return renderPage(pageJSON(built[0]), width / W, "png"); })
+          .then(function (url) { window.dsThumb = url; }, function (e) { window.dsThumb = "error:" + e; });
+        return true;
+      }, select: function (name) { var o = canvas.getObjects().find(function (x) { return x.name === name; }); if (o) { canvas.setActiveObject(o); syncProps(); canvas.requestRenderAll(); } return !!o; } };
   }
 
   if (fabric) start(); else window.addEventListener("load", function () { fabric = window.fabric; if (fabric) start(); });

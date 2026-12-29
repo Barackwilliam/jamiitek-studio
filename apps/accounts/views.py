@@ -45,7 +45,7 @@ class LoginView(auth_views.LoginView):
 def signup(request):
     next_url = _safe_next(request)
     if request.user.is_authenticated:
-        return redirect(next_url or "projects:list")
+        return redirect(next_url or "core:home")
     form = SignupForm(request.POST or None)
     status = 200
     if request.method == "POST":
@@ -58,5 +58,5 @@ def signup(request):
             if form.is_valid():
                 user = form.save()
                 login(request, user)
-                return redirect(next_url or _claimed_scan_url(request) or "projects:list")
+                return redirect(next_url or _claimed_scan_url(request) or "core:home")
     return render(request, "accounts/signup.html", {"form": form, "next": next_url}, status=status)
