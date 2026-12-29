@@ -58,12 +58,21 @@
   var W = size[0], H = size[1], zoom = 1;
   var canvas, history = [], future = [], busy = false, dirty = false, posterId = D.posterId;
 
+  var PHONE = window.matchMedia("(max-width: 760px), (max-height: 520px) and (max-width: 1000px)");
+  function phone() { return PHONE.matches; }
+  // On phones a tool or the selected part opens as a sheet above the tool bar; the canvas shrinks to fit (DEC-040).
+  var fitLater = false;
+  function refit() {
+    if (!phone()) return;
+    if (canvas && canvas._currentTransform) { fitLater = true; return; }  // not while a finger is moving a part
+    fit(); setTimeout(fit, 60);
+  }
   function fit() {
     var stage = $("ds-stage");
     var extra = 0;
     ["ds-pages", "ds-guide-note"].forEach(function (id) { var el = $(id); if (el && !el.hidden) extra += el.offsetHeight + 12; });
-    var maxW = stage.clientWidth - 40, maxH = stage.clientHeight - 44 - extra;
-    if (window.innerWidth <= 760) maxH = Math.max(320, window.innerHeight * 0.55);
+    var pad = phone() ? 20 : 40;
+    var maxW = stage.clientWidth - pad, maxH = stage.clientHeight - pad - 4 - extra;
     zoom = Math.max(0.1, Math.min(maxW / W, maxH / H));
     canvas.setDimensions({ width: Math.round(W * zoom), height: Math.round(H * zoom) });
     canvas.setZoom(zoom);
@@ -474,6 +483,7 @@
   async function applyDetails() {
     if (history.length > templateMark && !window.confirm(t("redo-details"))) return;
     await applyTemplate(lastTemplate || (kindTemplates() || [{ id: "spotlight" }])[0].id);
+    if (phone()) sheet(false);  // show the person their words on the design
   }
   async function buildTemplateButtons() {
     var list = kindTemplates(), box = $("ds-kind-templates");
@@ -642,7 +652,8 @@
   var propsWasHidden = true;
   function propsVisible(on) {
     props.hidden = !on;
-    if (propsWasHidden !== !on) { propsWasHidden = !on; if (window.innerWidth > 1100) setTimeout(fit, 0); }
+    root.classList.toggle("ds--props", on);
+    if (propsWasHidden !== !on) { propsWasHidden = !on; if (window.innerWidth > 1100) setTimeout(fit, 0); else refit(); }
   }
   function showGroup(name, on) { props.querySelectorAll('[data-for="' + name + '"]').forEach(function (el) { el.hidden = !on; }); }
 
@@ -812,12 +823,21 @@
 
   // ------------------------------------------------------------------ panels
   var replaceMode = false, bgPhotoMode = false;
+  function sheet(on) { root.classList.toggle("ds--sheet", on); refit(); }
   function openTab(name, scroll) {
+    if (scroll && phone()) {
+      var again = root.querySelector('.ds-tab.is-on[data-tab="' + name + '"]') && root.classList.contains("ds--sheet") && !root.classList.contains("ds--props");
+      if (root.classList.contains("ds--props")) {
+        if (!replaceMode && !bgPhotoMode) { canvas.discardActiveObject(); canvas.requestRenderAll(); }
+        propsVisible(false);
+      }
+      sheet(!again);
+    }
     root.querySelectorAll(".ds-tab").forEach(function (b) { b.classList.toggle("is-on", b.dataset.tab === name); });
     root.querySelectorAll(".ds-pane").forEach(function (p) { p.hidden = p.dataset.pane !== name; });
     var title = $("ds-photos-title");
     title.textContent = replaceMode ? title.dataset.replace : title.dataset.add;
-    if (scroll && window.innerWidth <= 760) $("ds-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scroll && phone()) $("ds-panel").scrollTop = 0;
   }
   function photoButton(item, isLogo) {
     var b = document.createElement("button");
@@ -1191,6 +1211,9 @@
     bindPanels();
     bindKeys();
     openTab(KIND !== "poster" && !D.design ? "details" : "designs");
+    if (phone() && KIND !== "poster" && !D.design) sheet(true);
+    $("ds-sheet-close").addEventListener("click", function () { sheet(false); });
+    canvas.on("mouse:up", function () { if (fitLater) { fitLater = false; refit(); } });
     window.dsStudio = { canvas: canvas,
       setInfo: function (o) { Object.assign(info, o || {}); return true; },
       renderTemplate: function (id, width) {
