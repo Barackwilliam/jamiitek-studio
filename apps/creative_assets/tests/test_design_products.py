@@ -219,3 +219,53 @@ class FlowTests(StudioCase):
         guest = self.client.get("/")
         self.assertContains(guest, "No website?")
         self.assertContains(guest, "/signup/?next=")
+
+
+class PhaseOneTests(StudioCase):
+    """YouTube thumbnails, certificates, save the date and custom sizes (DEC-041)."""
+
+    def test_youtube_thumbnail_size(self):
+        page_ = self.client.get(self.new_url(kind="poster", format="youtube"))
+        self.assertEqual(page_.context["data"]["sizes"]["youtube"], (1280, 720))
+        response = self.save("poster", "youtube", page("Jinsi ya kupata wateja"), (1280, 720))
+        self.assertEqual(response.status_code, 200, response.content)
+        poster = Poster.objects.get(pk=response.json()["id"])
+        self.assertEqual((poster.width, poster.height), (1280, 720))
+
+    def test_certificate_studio(self):
+        page_ = self.client.get(self.new_url(kind="certificate", format="a4l"))
+        self.assertContains(page_, "Certificate studio")
+        self.assertContains(page_, "design-themes.js")
+        self.assertEqual(page_.context["data"]["print"]["a4l"], {"mm": (297, 210), "bleed": 0})
+        design = page("CHETI CHA KUHITIMU", "Amina Juma", height=1080)
+        design["info"] = {"person": "Amina Juma"}
+        response = self.save("certificate", "a4l", design, (1527, 1080))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(Poster.objects.get(pk=response.json()["id"]).kind, "certificate")
+
+    def test_save_the_date_event(self):
+        page_ = self.client.get(self.new_url(kind="event", format="invite", event="savedate", template="arch"))
+        self.assertEqual(page_.context["data"]["start"]["event"], "savedate")
+        self.assertEqual(page_.context["data"]["start"]["template"], "arch")
+
+    def test_custom_size_is_any_size_within_limits(self):
+        page_ = self.client.get(self.new_url(kind="poster", format="custom", w=1200, h=628))
+        self.assertEqual(page_.context["data"]["sizes"]["custom"], (1200, 628))
+        self.assertTrue(page_.context["data"]["start"]["askSize"])
+        self.assertContains(page_, 'id="ds-size-dialog"')
+        response = self.client.post(self.save_url, {"kind": "poster", "format": "custom", "width": 1200, "height": 628,
+                                                    "design": json.dumps(page("Ofa")), "picture": png((1200, 628))})
+        self.assertEqual(response.status_code, 200, response.content)
+        poster = Poster.objects.get(pk=response.json()["id"])
+        self.assertEqual((poster.format, poster.width, poster.height), ("custom", 1200, 628))
+        again = self.client.get(reverse("creative_assets:design_edit", args=[self.project.pk, poster.pk]))
+        self.assertEqual(again.context["data"]["sizes"]["custom"], (1200, 628))
+        self.assertFalse(again.context["data"]["start"]["askSize"])
+
+    def test_custom_size_outside_the_limits_falls_back(self):
+        self.assertEqual(Poster.size_for("custom", 50, 9000), Poster.CUSTOM_DEFAULT)
+        self.assertEqual(Poster.size_for("custom", "x", None), Poster.CUSTOM_DEFAULT)
+        self.assertEqual(Poster.size_for("square"), (1080, 1080))
+        response = self.client.post(self.save_url, {"kind": "poster", "format": "custom", "width": 50, "height": 9000,
+                                                    "design": json.dumps(page("Ofa")), "picture": png((50, 9000))})
+        self.assertEqual(response.status_code, 400)

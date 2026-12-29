@@ -64,29 +64,27 @@
       <p class="db-banner db-banner--soft" role="status">{% translate "Bringing in your website's photos. They appear in your designs in a minute." %}</p>
     {% endif %}
 
-    <section class="db-section" aria-label="{% translate 'Start a design' %}">
+    <section class="db-section" aria-labelledby="explore-title">
+      <div class="db-head"><h2 id="explore-title">{% translate "Explore what you can make" %}</h2></div>
       <ul class="db-tiles" id="db-tiles">
         {% for tile in tiles %}
-          <li class="db-tile" data-group="{{ tile.group }}" data-search="{{ tile.title|lower }} {{ tile.size|lower }} {{ tile.kind }} {{ tile.event }}">
+          <li class="db-tile db-tile--{{ tile.group }}" data-group="{{ tile.group }}" data-search="{{ tile.title|lower }} {{ tile.size|lower }} {{ tile.kind }} {{ tile.event }}">
             <a href="{{ tile.url }}">
-              <span class="db-art db-art--{{ tile.art }}" aria-hidden="true"><i></i><i></i><i></i></span>
-              <b>{{ tile.title }}</b>
-              <small>{{ tile.size }}</small>
+              <span class="db-tile__words"><b>{{ tile.title }}</b><small>{{ tile.size }}</small></span>
+              <span class="db-tile__pic" aria-hidden="true"><img src="{% static tile.image %}" alt="" loading="lazy" decoding="async"></span>
             </a>
           </li>
         {% endfor %}
-        <li class="db-tile" data-group="social" data-search="quick pack posters captions pakiti">
+        <li class="db-tile db-tile--social" data-group="social" data-search="quick pack posters captions pakiti">
           {% if current %}<a href="{{ current.get_absolute_url }}#pack">{% else %}<a href="{% url 'projects:create' %}?studio=1">{% endif %}
-            <span class="db-art db-art--pack" aria-hidden="true"><i></i><i></i><i></i></span>
-            <b>{% translate "Quick pack" %}</b>
-            <small>{% translate "3 posters and 3 captions in one click" %}</small>
+            <span class="db-tile__words"><b>{% translate "Quick pack" %}</b><small>{% translate "3 posters and 3 captions in one click" %}</small></span>
+            <span class="db-tile__pic db-tile__pic--icon" aria-hidden="true">⚡</span>
           </a>
         </li>
-        <li class="db-tile" data-group="social" data-search="blank empty custom tupu">
+        <li class="db-tile db-tile--social" data-group="social" data-search="blank empty tupu scratch">
           <a href="{% url 'core:studio_start' %}?kind=poster&amp;format=square{% if current %}&amp;business={{ current.pk }}{% endif %}">
-            <span class="db-art db-art--blank" aria-hidden="true"><i></i><i></i><i></i></span>
-            <b>{% translate "Start from scratch" %}</b>
-            <small>{% translate "Any design, your own way" %}</small>
+            <span class="db-tile__words"><b>{% translate "Start from scratch" %}</b><small>{% translate "A blank page" %}</small></span>
+            <span class="db-tile__pic db-tile__pic--icon" aria-hidden="true">＋</span>
           </a>
         </li>
       </ul>
@@ -95,16 +93,24 @@
 
     <section class="db-section" id="templates" aria-labelledby="tpl-title">
       <div class="db-head">
-        <h2 id="tpl-title">{% translate "Templates" %}</h2>
-        <div class="db-chips db-chips--small" aria-label="{% translate 'Show templates' %}">
-          {% for key, label in gallery_groups %}<button type="button" class="db-chip{% if forloop.first %} is-on{% endif %}" data-tpl="{{ key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
-        </div>
+        <h2 id="tpl-title">{% blocktranslate count counter=template_count %}{{ counter }} template{% plural %}{{ counter }} templates{% endblocktranslate %}</h2>
       </div>
-      <ul class="db-gallery" id="db-gallery">
-        {% for g in gallery %}
-          <li data-kind="{{ g.kind }}" data-search="{{ g.search }}"><a href="{{ g.url }}"><span class="db-gimg db-gimg--{{ g.kind }}"><img src="{% static g.image %}" alt="" loading="lazy" decoding="async"></span><b>{{ g.label }}</b></a></li>
+      <div class="db-gallery" id="db-gallery">
+        {% for row in rows %}
+          <section class="db-row" data-row="{{ row.key }}" aria-labelledby="row-{{ row.key }}">
+            <div class="db-row__head">
+              <h3 id="row-{{ row.key }}">{{ row.title }}</h3>
+              <button type="button" class="db-row__all" data-all="{{ row.key }}" aria-expanded="false"
+                data-more="{% blocktranslate count counter=row.items|length %}See all {{ counter }}{% plural %}See all {{ counter }}{% endblocktranslate %}" data-less="{% translate 'Show less' %}">{% blocktranslate count counter=row.items|length %}See all {{ counter }}{% plural %}See all {{ counter }}{% endblocktranslate %}</button>
+            </div>
+            <ul class="db-row__list">
+              {% for g in row.items %}
+                <li class="{% if g.shape %}is-{{ g.shape }}{% endif %}" data-kind="{{ g.kind }}" data-search="{{ g.search }}"><a href="{{ g.url }}"><span class="db-gimg"><img src="{% static g.image %}" alt="" loading="lazy" decoding="async"></span><b>{{ g.label }}</b></a></li>
+              {% endfor %}
+            </ul>
+          </section>
         {% endfor %}
-      </ul>
+      </div>
     </section>
 
     <section class="db-section db-website" id="website" aria-labelledby="web-title">

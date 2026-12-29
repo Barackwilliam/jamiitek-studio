@@ -18,15 +18,23 @@
       li.hidden = !ok; if (ok) shown++;
     });
     var none = $("db-no-match"); if (none) none.hidden = shown > 0;
-    if (query) {
-      document.querySelectorAll("#db-gallery li").forEach(function (li) {
-        li.hidden = (li.dataset.search || "").indexOf(query) === -1;
-      });
-    }
+    // Search also opens every template row and hides rows with nothing that matches.
+    document.querySelectorAll("#db-gallery .db-row").forEach(function (row) {
+      var any = false;
+      row.querySelectorAll("li").forEach(function (li) { li.hidden = !!query && (li.dataset.search || "").indexOf(query) === -1; if (!li.hidden) any = true; });
+      row.hidden = !any;
+      row.classList.toggle("is-open", !!query);
+    });
   }
   chips("data-group", function (g) { group = g; filterTiles(); });
-  chips("data-tpl", function (k) {
-    document.querySelectorAll("#db-gallery li").forEach(function (li) { li.hidden = k !== "all" && li.dataset.kind !== k; });
+  // "See all" turns a sideways row into a full grid.
+  document.querySelectorAll("[data-all]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var row = b.closest(".db-row"), open = !row.classList.contains("is-open");
+      row.classList.toggle("is-open", open);
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? b.dataset.less : b.dataset.more;
+    });
   });
   chips("data-kind", function (k) {
     document.querySelectorAll("#db-designs li").forEach(function (li) { li.hidden = k !== "all" && li.dataset.kind !== k; });
@@ -34,7 +42,6 @@
   var search = $("db-search");
   if (search) search.addEventListener("input", function () {
     query = this.value.trim().toLowerCase();
-    if (!query) document.querySelectorAll("#db-gallery li").forEach(function (li) { li.hidden = false; });
     filterTiles();
   });
   var biz = $("db-biz");

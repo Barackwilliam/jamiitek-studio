@@ -321,9 +321,18 @@
 
   // ------------------------------------------------------------------ kinds, pages and details (DEC-038)
   var KINDS = null, info = {}, pages = null, cur = 0, histories = [];
-  function kindTemplates() { return KIND === "poster" ? null : KINDS.templates[KIND]; }
+  // Poster templates: the first five (DEC-035), then the phase 1 library (DEC-041), then a blank page.
+  var posterList = null;
+  function kindTemplates() {
+    if (KIND !== "poster") return KINDS.templates[KIND];
+    if (!posterList) {
+      posterList = [["spotlight", "Spotlight"], ["split", "Split"], ["story", "Story"], ["bold", "Bold offer"], ["minimal", "Minimal"]].map(function (t) {
+        return { id: t[0], label: t[1], build: async function () { return [await TEMPLATES[t[0]]()]; } };
+      }).concat(KINDS.templates.poster || []).concat([{ id: "blank", label: "Blank page", build: async function () { return [[makeBg(WHITE)]]; } }]);
+    }
+    return posterList;
+  }
   async function buildPages(name) {
-    if (KIND === "poster") return [await TEMPLATES[TEMPLATES[name] ? name : "spotlight"]()];
     var list = kindTemplates();
     var tpl = list.find(function (x) { return x.id === name; }) || list[0];
     return tpl.build(info);
@@ -503,12 +512,28 @@
         box.appendChild(b);
       })(list[i]);
     }
-    for (var j = 0; j < list.length; j++) {
-      try {
-        var built = await list[j].build(info);
-        var url = await renderPage(pageJSON(built[0]), 220 / W, "jpeg", 0.75);
-        box.querySelectorAll("img")[j].src = url;
-      } catch (e) { /* the label is enough */ }
+    // Draw each template's picture only when its button comes into view, one at a time, so a long list stays light.
+    var queue = [], running = false, imgs = box.querySelectorAll("img");
+    async function drain() {
+      if (running) return;
+      running = true;
+      while (queue.length) {
+        var j = queue.shift();
+        try {
+          var built = await list[j].build(info);
+          imgs[j].src = await renderPage(pageJSON(built[0]), 220 / W, "jpeg", 0.75);
+        } catch (e) { /* the label is enough */ }
+      }
+      running = false;
+    }
+    function want(j) { if (imgs[j].dataset.asked) return; imgs[j].dataset.asked = "1"; queue.push(j); drain(); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { want(+e.target.dataset.i); io.unobserve(e.target); } });
+      }, { root: null, rootMargin: "200px" });
+      imgs.forEach(function (img, j) { img.dataset.i = j; io.observe(img); });
+    } else {
+      for (var j = 0; j < list.length; j++) want(j);
     }
   }
 
@@ -977,6 +1002,38 @@
     });
     fit(); record();
   }
+  // Custom size (DEC-041): any width and height; the design is resized to fit, like any other size change.
+  var sizeBefore = null;
+  function askSize() {
+    var dlg = $("ds-size-dialog"), cur = D.sizes.custom || [W, H];
+    sizeBefore = D.format;
+    $("ds-size-w").value = Math.round(cur[0]); $("ds-size-h").value = Math.round(cur[1]); $("ds-size-error").hidden = true;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function closeSize(apply) {
+    var dlg = $("ds-size-dialog");
+    if (apply) {
+      var lim = D.customLimits || [200, 4000], w = parseInt($("ds-size-w").value, 10), hh = parseInt($("ds-size-h").value, 10);
+      if (!(w >= lim[0] && w <= lim[1] && hh >= lim[0] && hh <= lim[1])) { $("ds-size-error").hidden = false; return; }
+      D.sizes.custom = [w, hh];
+      if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+      if (D.format === "custom") { D.format = ""; }
+      changeFormat("custom");
+      $("ds-format").value = "custom";
+      return;
+    }
+    if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+    if (sizeBefore && sizeBefore !== "custom") $("ds-format").value = sizeBefore;
+  }
+  function bindSizeDialog() {
+    if (!$("ds-size-dialog")) return;
+    $("ds-size-form").addEventListener("submit", function (e) { e.preventDefault(); closeSize(true); });
+    $("ds-size-cancel").addEventListener("click", function () { closeSize(false); });
+    $("ds-size-dialog").addEventListener("cancel", function (e) { e.preventDefault(); closeSize(false); });
+    root.querySelectorAll("[data-size]").forEach(function (b) {
+      b.addEventListener("click", function () { var p = b.dataset.size.split("x"); $("ds-size-w").value = p[0]; $("ds-size-h").value = p[1]; });
+    });
+  }
   function safeName() {
     return ((D.name || "design").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "design") + "-" + KIND + "-" + D.format;
   }
@@ -1066,6 +1123,7 @@
       else { design = canvas.toObject(EXTRA); if (KIND !== "poster") design.info = info; }
       fd.append("kind", KIND);
       fd.append("format", D.format);
+      fd.append("width", Math.round(W)); fd.append("height", Math.round(H));
       fd.append("design", JSON.stringify(design));
       fd.append("picture", dataUrlToBlob(await renderPage(list[0], 1, "png")), "poster.png");
       if (posterId) fd.append("poster", posterId);
@@ -1110,7 +1168,7 @@
     fabric: fabric, D: D, W: function () { return W; }, H: function () { return H; },
     colors: { BRAND: BRAND, DEEP: DEEP, INK: INK, MUTED: MUTED, PAPER: PAPER, GOLD: GOLD, WHITE: WHITE },
     mix: mix, deep: deep, lum: lum, initials: initials, text: text, button: button, pill: pill, chip: chip, makeBg: makeBg,
-    grad: grad, shadow: shadow, photoAt: photoAt, logoAt: logoAt, qr: qr, bleed: bleedPx, safe: safePx
+    grad: grad, shadow: shadow, words: words, photoAt: photoAt, logoAt: logoAt, qr: qr, bleed: bleedPx, safe: safePx
   };
   // The printer's cutting line, drawn on screen only.
   function drawGuides(opt) {
@@ -1159,7 +1217,7 @@
     } else if (!pages && D.design && Array.isArray(D.design.objects)) {
       await canvas.loadFromJSON(D.design);
       canvas.getObjects().forEach(lockState);
-    } else if (KIND !== "poster") {
+    } else if (KIND !== "poster" || kindTemplates().some(function (x) { return x.id === D.start.template; })) {
       var wanted = kindTemplates().find(function (x) { return x.id === D.start.template; });
       lastTemplate = (wanted || kindTemplates()[0]).id;
       var built = await buildPages(lastTemplate);
@@ -1205,12 +1263,14 @@
     renderPageBar();
     buildTemplateButtons();
     pollPhotos();
-    $("ds-format").addEventListener("change", function () { changeFormat(this.value); });
+    $("ds-format").addEventListener("change", function () { if (this.value === "custom") askSize(); else changeFormat(this.value); });
+    bindSizeDialog();
     window.addEventListener("resize", (function () { var tm; return function () { clearTimeout(tm); tm = setTimeout(fit, 120); }; })());
     bindProps();
     bindPanels();
     bindKeys();
     openTab(KIND !== "poster" && !D.design ? "details" : "designs");
+    if (D.start.askSize) setTimeout(askSize, 300);
     if (phone() && KIND !== "poster" && !D.design) sheet(true);
     $("ds-sheet-close").addEventListener("click", function () { sheet(false); });
     canvas.on("mouse:up", function () { if (fitLater) { fitLater = false; refit(); } });

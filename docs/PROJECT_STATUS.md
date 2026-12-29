@@ -592,6 +592,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Manual, in Qt WebEngine (Chromium) at 360 × 740, 390 × 844, 844 × 390 (sideways), 900 × 1100 and 1400 × 900: social post, business card, event card and business profile in the editor; open and close the Text, Designs and Details sheets; add a heading and edit it; the dashboard has no sideways scroll (page width = screen width); "Who is this design for?".
 - Tests: full suite with `DJANGO_DEBUG=true`: 504 OK, 3 skipped; the editor page test checks the sheet handle.
 
+### 4.25 Verification record: phase 1 templates, custom sizes, dashboard rows (DEC-041)
+
+- Date: 2026-12-29. Branch `claude/studio-templates-1`.
+- New: `static/js/design-themes.js` (60 templates), 60 pictures in `static/img/templates/`, migration `0005_poster_youtube_certificate_custom` (formats youtube, a4l, custom; kind certificate). Changed: `models.py` (sizes, `Poster.size_for`, custom limits), `design_views.py` (custom size in the editor and on save), `dashboard.py` (tiles with pictures, template rows), `dashboard.html`, `dashboard.css`, `dashboard.js`, `design-kinds.js` (adds the library, save the date, certificate details), `design-studio.js` (poster templates as a live list, lazy pictures, custom size dialog), `design_studio.html`, `design-studio.css`.
+- Tests: new `PhaseOneTests` (YouTube size, certificate studio and save, save the date start, custom size saved and reopened, sizes outside the limits refused) and dashboard tests (every row shown, every tile and template picture exists and its size is allowed, at least 84 templates, no repeats). Full suite with `DJANGO_DEBUG=true`: 510 OK, 3 skipped.
+- Manual, in Qt WebEngine (Chromium): all 60 new templates drawn at their sizes and looked over (overlaps fixed); dashboard at 1400 × 900 and 390 × 844 (no sideways page scroll; rows scroll sideways; "See all"; search "harusi"); custom size dialog and preset; certificate editor with Details. Dashboard HTML 71 KB, response about 30 ms locally.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

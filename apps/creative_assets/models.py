@@ -129,6 +129,9 @@ class Poster(models.Model):
         A4 = "a4", "A4 print (210 × 297 mm)"
         CARD = "card", "Business card (85 × 55 mm)"
         INVITE = "invite", "Invitation card (5 × 7 in)"
+        YOUTUBE = "youtube", "YouTube thumbnail (1280 × 720)"
+        A4_LANDSCAPE = "a4l", "A4 landscape print (297 × 210 mm)"
+        CUSTOM = "custom", "Custom size"
 
     class Kind(models.TextChoices):
         POSTER = "poster", "Poster"
@@ -136,18 +139,40 @@ class Poster(models.Model):
         CARD = "card", "Business card"
         PROFILE = "profile", "Business profile"
         EVENT = "event", "Event card"
+        CERTIFICATE = "certificate", "Certificate"
 
     SOCIAL_FORMATS = ("feed", "square", "portrait", "landscape")
     # Picture size of the saved preview (and of the design canvas). Print formats keep the paper's shape and
     # are exported to PDF at 300 dpi in the browser (DEC-038).
     SIZES = {"square": (1080, 1080), "portrait": (1080, 1920), "landscape": (1920, 1080), "feed": (1080, 1350),
-             "a5": (1080, 1532), "a4": (1080, 1527), "card": (1080, 724), "invite": (1080, 1494)}
+             "a5": (1080, 1532), "a4": (1080, 1527), "card": (1080, 724), "invite": (1080, 1494),
+             "youtube": (1280, 720), "a4l": (1527, 1080)}
     # Paper size in millimetres including the bleed, and the bleed on each side (cut off by the printer).
     PRINT = {"a5": {"mm": (148, 210), "bleed": 0}, "a4": {"mm": (210, 297), "bleed": 0},
-             "card": {"mm": (91, 61), "bleed": 3}, "invite": {"mm": (133, 184), "bleed": 3}}
+             "card": {"mm": (91, 61), "bleed": 3}, "invite": {"mm": (133, 184), "bleed": 3},
+             "a4l": {"mm": (297, 210), "bleed": 0}}
     # Sizes each kind can use, first one is the default.
-    KIND_FORMATS = {"poster": ("feed", "square", "portrait", "landscape"), "flyer": ("a5", "a4"),
-                    "card": ("card",), "profile": ("a4",), "event": ("invite", "square", "portrait")}
+    KIND_FORMATS = {"poster": ("feed", "square", "portrait", "landscape", "youtube", "custom"), "flyer": ("a5", "a4"),
+                    "card": ("card",), "profile": ("a4",), "event": ("invite", "square", "portrait"),
+                    "certificate": ("a4l",)}
+    # A custom size (DEC-041): any width and height in pixels within these limits; 1080 × 1080 until chosen.
+    CUSTOM_LIMITS = (200, 4000)
+    CUSTOM_DEFAULT = (1080, 1080)
+
+    @classmethod
+    def size_for(cls, fmt, width=None, height=None):
+        """The canvas size of a format; a custom size comes from width and height, kept within the limits."""
+        if fmt != "custom":
+            return cls.SIZES[fmt]
+        low, high = cls.CUSTOM_LIMITS
+        try:
+            width, height = int(width), int(height)
+        except (TypeError, ValueError):
+            return cls.CUSTOM_DEFAULT
+        if not (low <= width <= high and low <= height <= high):
+            return cls.CUSTOM_DEFAULT
+        return width, height
+
     # Kinds made of several pages; the design is stored as {"pages": [...]}.
     MULTI_PAGE = {"card": (2, 2), "profile": (1, 12)}
 

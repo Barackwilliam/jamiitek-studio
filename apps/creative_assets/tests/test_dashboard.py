@@ -8,7 +8,7 @@ from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.creative_assets.dashboard import GALLERY, PRODUCTS
+from apps.creative_assets.dashboard import GALLERY, GALLERY_ROWS, PRODUCTS
 from apps.creative_assets.models import Poster
 from apps.projects.models import Project
 
@@ -32,15 +32,27 @@ class DashboardTests(TestCase):
         response = self.client.get("/")
         self.assertTemplateUsed(response, "creative_assets/dashboard.html")
         self.assertContains(response, "What will you design today?")
-        for _g, kind, fmt, event, title, _s, _a in PRODUCTS:
-            self.assertContains(response, str(title))
+        for product in PRODUCTS:
+            self.assertContains(response, str(product[4]))
         self.assertContains(response, "Quick pack")
-        self.assertContains(response, "Templates")
+        self.assertContains(response, f"{len(GALLERY)} templates")
+        for key, title, _items in GALLERY_ROWS:
+            self.assertContains(response, str(title))
+            self.assertContains(response, f'data-row="{key}"')
         self.assertContains(response, reverse("scan:start"))
 
     def test_every_gallery_picture_exists(self):
-        for kind, _f, _e, template, _l in GALLERY:
+        for kind, fmt, _e, template, _l in GALLERY:
             self.assertTrue(finders.find(f"img/templates/{kind}-{template}.webp"), f"{kind}-{template}")
+            self.assertIn(fmt, Poster.KIND_FORMATS[kind])
+        for product in PRODUCTS:
+            self.assertTrue(finders.find(f"img/templates/{product[6]}.webp"), product[6])
+            self.assertIn(product[2], Poster.KIND_FORMATS[product[1]])
+
+    def test_phase_one_has_at_least_eighty_templates_and_no_repeats(self):
+        self.assertGreaterEqual(len(GALLERY), 84)
+        keys = [(kind, template) for kind, _f, _e, template, _l in GALLERY]
+        self.assertEqual(len(keys), len(set(keys)))
 
     def test_dashboard_is_quick(self):
         for i in range(3):
