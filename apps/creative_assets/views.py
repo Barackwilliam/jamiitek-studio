@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -171,5 +172,9 @@ def poster_file(request, project_pk, pk):
 def poster_delete(request, project_pk, pk):
     poster = get_object_or_404(Poster, pk=pk, project_id=project_pk, project__owner=request.user)
     poster.delete()
+    if request.POST.get("next") == "dashboard":
+        # From the studio dashboard's "Saved online earlier" list (DEC-043): its picture leaves the server too.
+        messages.success(request, _("Design deleted from the server."))
+        return redirect(reverse("core:home") + "#designs")
     messages.success(request, _("Poster deleted."))
     return redirect("creative_assets:library", project_pk=project_pk)

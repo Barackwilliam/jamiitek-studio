@@ -4,12 +4,13 @@ their businesses, their recent designs and their photos, and starts any of them 
 import re
 
 from django import forms
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
-from django.utils.translation import gettext_lazy as _
-from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext_lazy as _, ngettext
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.projects.models import Project
 
@@ -179,8 +180,9 @@ def dashboard(request):
         counts[d] = counts.get(d, 0) + 1
     for p in projects:
         p.design_count = counts.get(p.pk, 0)
+    saved_total = sum(counts.values())
     return render(request, "creative_assets/dashboard.html", {
-        "projects": projects, "current": current, "designs": designs, "tiles": tiles, "groups": GROUPS,
+        "projects": projects, "current": current, "designs": designs, "saved_total": saved_total, "tiles": tiles, "groups": GROUPS,
         "photos": photos, "website_photos": website_photos, "importing": importing, "analysis": analysis,
         "kinds": Poster.Kind.choices, "rows": rows,
         "device": {"kinds": dict(Poster.Kind.choices), "formats": {k: str(v) for k, v in FORMAT_LABELS.items()},
@@ -223,3 +225,17 @@ def dashboard_start(request):
         "title": next((p[4] for p in PRODUCTS if p[1] == kind and p[2] == fmt and p[3] == event),
                       dict(Poster.Kind.choices).get(kind)),
     })
+
+
+@login_required
+@require_POST
+def delete_saved_online(request):
+    """Delete every design this person saved on the server before designs moved to their device
+    (DEC-043). Each one is deleted on its own so its picture file leaves storage too."""
+    removed = 0
+    for poster in Poster.objects.filter(project__owner=request.user):
+        poster.delete()
+        removed += 1
+    messages.success(request, ngettext("%(count)d design deleted from the server.",
+                                       "%(count)d designs deleted from the server.", removed) % {"count": removed})
+    return redirect(reverse("core:home") + "#designs")

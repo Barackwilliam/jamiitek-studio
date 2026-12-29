@@ -150,7 +150,14 @@
         data-just-now="{% translate 'just now' %}"></ul>
       <p class="db-empty" id="db-local-empty"{% if designs %} hidden{% endif %}>{% translate "Your designs show here. Pick anything above to make the first one." %}</p>
       {% if designs %}
-        <h3 class="db-sub">{% translate "Saved online earlier" %}</h3>
+        <div class="db-sub-row">
+          <h3 class="db-sub">{% translate "Saved online earlier" %}</h3>
+          <form method="post" action="{% url 'core:studio_delete_saved' %}" data-confirm="{% blocktranslate count counter=saved_total %}Delete your {{ counter }} design saved online? It is removed from the server and cannot be brought back.{% plural %}Delete all {{ counter }} designs saved online? They are removed from the server and cannot be brought back.{% endblocktranslate %}">
+            {% csrf_token %}
+            <button type="submit" class="button button-small button-secondary db-del-all">{% blocktranslate count counter=saved_total %}Delete it ({{ counter }}){% plural %}Delete all ({{ counter }}){% endblocktranslate %}</button>
+          </form>
+        </div>
+        <p class="db-hint">{% translate "These were saved on the server before designs moved to your device. Open one and save it to keep it on this device, or delete it to free space." %}</p>
         <ul class="db-designs" id="db-designs">
           {% for d in designs %}
             <li data-kind="{{ d.kind }}">
@@ -160,6 +167,10 @@
                 <small>{{ d.get_kind_display }} · {{ d.size_label }}{% if d.page_count > 1 %} · {% blocktranslate count counter=d.page_count %}{{ counter }} page{% plural %}{{ counter }} pages{% endblocktranslate %}{% endif %}</small>
                 <small>{{ d.project.business_name|default:d.project.name }} · {{ d.updated_at|timesince }}</small>
               </a>
+              <form method="post" action="{% url 'creative_assets:poster_delete' d.project_id d.pk %}" data-confirm="{% translate 'Delete this design from the server? This cannot be undone.' %}">
+                {% csrf_token %}<input type="hidden" name="next" value="dashboard">
+                <button type="submit" class="db-del">{% translate "Delete" %}</button>
+              </form>
             </li>
           {% endfor %}
         </ul>

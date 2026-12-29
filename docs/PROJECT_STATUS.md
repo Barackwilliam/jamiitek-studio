@@ -606,6 +606,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `OnDeviceTests` (editor data, bad device ids ignored, dashboard backup buttons and old designs kept). Full suite with `DJANGO_DEBUG=true`: 513 OK, 3 skipped.
 - Manual, in Qt WebEngine (Chromium) at 390 × 844: save a design (address gets `?local=`, "Saved on this device"), upload a photo (kept on the device, added to the design), the dashboard lists it with Delete and the backup box, reopening it from the dashboard brings back all its parts, backup file made (82 KB with one design and one photo) and restored.
 
+### 4.27 Verification record: delete designs saved online (DEC-043)
+
+- Date: 2026-12-29. Branch `claude/studio-delete-saved`.
+- Changed: `views.poster_delete` (returns to the dashboard when sent from it), `dashboard.py` (`delete_saved_online`, count of designs saved online), `core/urls.py` (`studio/saved/delete-all/`), `dashboard.html`, `dashboard.js` (asks before a delete form is sent), `dashboard.css`.
+- Tests: `DeleteSavedOnlineTests` (buttons shown, one delete removes the file and returns to the dashboard, delete all removes only the person's own designs and files, needs POST and sign-in). Full suite with `DJANGO_DEBUG=true`: 517 OK, 3 skipped. The dashboard still makes 7 queries.
+- Manual, in Qt WebEngine at 390 × 844 and 1366 × 900: Delete on each design and "Delete all (2)" shown; deleting one returns to "My designs" with "Design deleted from the server.".
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:
