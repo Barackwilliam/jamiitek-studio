@@ -627,6 +627,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: home shows showcase pictures and studio links and no video card; every showcase picture exists. Full suite with `DJANGO_DEBUG=true`: 521 OK, 3 skipped. The home page still makes 0 queries.
 - Manual, in Qt WebEngine at 390 × 844 and 1440 × 900: wall moves, no sideways scroll, form and links work; server answers the page in about 10 to 35 ms locally.
 
+### 4.30 Verification record: sliding photos behind the home page headline (DEC-046)
+
+- Date: 2026-12-30. Branch `claude/hero-photos`.
+- Changed: `apps/core/landing.py` (`HERO_SLIDES`), `templates/core/home.html` (photo layer, tags, bars, preload), `static/css/home.css`, `static/js/home.js` (new), `static/img/hero/` (10 WebP photos and README), `core/tests/test_views.py`.
+- Tests: home shows the five photos, preloads only the first and loads `home.js`; every hero photo exists in both sizes; home still makes 0 queries.
+- Manual, in Qt WebEngine at 390 x 844 and 1280 x 720: the curtain opens each photo, the headline stays readable, the tag and bars do not overlap, no sideways scroll.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

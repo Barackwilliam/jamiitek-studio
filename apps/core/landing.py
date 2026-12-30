@@ -53,6 +53,16 @@ WALL = [
 OCCASIONS = ["poster-christmas-red", "poster-newyear-confetti", "poster-eid", "poster-easter", "poster-uhuru",
              "poster-jumaa", "poster-prayer", "poster-thank-you"]
 
+# Photos behind the hero (DEC-046): free Pexels photos (pexels.com/license), shown as what people make, never as
+# customers or endorsements. Files: static/img/hero/<key>.webp and <key>-m.webp (phones).
+HERO_SLIDES = [
+    ("ofisi", _("Business cards")),
+    ("shop", _("Status posts that sell")),
+    ("designer", _("Business profiles")),
+    ("cafe", _("Menus and price lists")),
+    ("market", _("Flyers for every shop")),
+]
+
 # The "What will you make?" tiles: (key, title, how many templates, picture, start link args).
 CATEGORIES = [
     ("social", _("Posts and Status"), _("Instagram, Facebook, WhatsApp"), "poster-newyear-gold", ("poster", "square", "", "")),
@@ -94,4 +104,5 @@ def landing_context():
         "categories": [{"key": k, "title": t, "sub": s, "pic": item(p), "href": start_url(*args)}
                        for k, t, s, p, args in CATEGORIES],
         "template_total": template_count(),
+        "hero_slides": [{"key": k, "label": label} for k, label in HERO_SLIDES],
     }

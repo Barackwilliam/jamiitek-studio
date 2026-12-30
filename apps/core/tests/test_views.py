@@ -39,6 +39,27 @@ class HomePageTests(TestCase):
             with self.subTest(name=name):
                 self.assertIsNotNone(finders.find(f"img/showcase/{name}.webp"))
 
+    def test_home_page_slides_photos_and_loads_only_the_first(self):
+        # DEC-046: photos slide behind the headline; only the first loads with the page.
+        response = self.client.get(reverse("core:home"))
+        for key in ("ofisi", "shop", "designer", "cafe", "market"):
+            self.assertContains(response, f"lp-bg__slide--{key}")
+        self.assertContains(response, 'rel="preload" as="image" href="/static/img/hero/ofisi.webp"')
+        self.assertNotContains(response, "hero/shop.webp")
+        self.assertContains(response, "js/home.js")
+        self.assertContains(response, 'class="lp-bg__flash"')
+
+    def test_every_hero_photo_exists_in_both_sizes(self):
+        from django.contrib.staticfiles import finders
+        from apps.core import landing
+        for key, _label in landing.HERO_SLIDES:
+            for name in (key, f"{key}-m"):
+                with self.subTest(name=name):
+                    self.assertIsNotNone(finders.find(f"img/hero/{name}.webp"))
+        with open(finders.find("css/home.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn(".lp-hero:not(.is-loaded) .lp-bg__slide:nth-child(n+2) { --img: none; }", css)
+
     def test_pages_use_jamiitek_colours(self):
         # DEC-032: studio uses JamiiTek's navy and gold, not purple.
         response = self.client.get(reverse("core:home"))
