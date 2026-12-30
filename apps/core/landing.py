@@ -103,5 +103,7 @@ def landing_context():
         "categories": [{"key": k, "title": t, "sub": s, "pic": item(p), "href": start_url(*args)}
                        for k, t, s, p, args in CATEGORIES],
         "template_total": template_count(),
+        # "No website?" and "Start designing free" open a business card straight away (DEC-048).
+        "start_free_href": start_url("card", "card", "", "navy"),
         "hero_slides": [{"key": k, "label": label} for k, label in HERO_SLIDES],
     }
