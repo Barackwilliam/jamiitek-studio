@@ -42,7 +42,7 @@
 .lp-chips a:hover { transform: translateY(-1px); }
 
 /* ---------- Hero: moving wall of real templates ---------- */
-.lp-hero--wall { position: relative; overflow: hidden; padding: 7.5rem 0 0; color: #fff; text-align: center;
+.lp-hero--wall { position: relative; overflow: hidden; padding: 0; color: #fff; text-align: center;
   background: radial-gradient(60rem 30rem at 50% -10%, rgba(37, 99, 190, .55), transparent 65%),
     radial-gradient(30rem 22rem at 10% 30%, rgba(245, 166, 35, .18), transparent 70%),
     radial-gradient(30rem 22rem at 92% 40%, rgba(255, 122, 61, .14), transparent 70%), #061630; }
@@ -182,7 +182,7 @@
 }
 @media (max-width: 760px) {
   .lp-wrap { width: min(1200px, 100% - 32px); }
-  .lp-hero--wall { padding-top: 6.5rem; }
+  .lp-hero__top { padding-top: 6.5rem; }
   .lp-hero h1 { font-size: clamp(2.1rem, 9.6vw, 2.9rem); }
   .lp-start { flex-wrap: wrap; padding: .5rem; }
   .lp-start__ico { display: none; }
@@ -215,4 +215,73 @@
   .lp-faq__in { grid-template-columns: 1fr; gap: 1rem; }
   .lp-cta { padding: 4rem 0; }
   .lp-cta__btns .lp-btn { flex: 1 1 100%; }
+}
+
+/* ---------- Hero photos behind the headline (DEC-046) ---------- */
+.lp-hero__top { position: relative; padding: 7.5rem 0 2.5rem; }
+.lp-hero__top .lp-hero__glow { display: none; }
+.lp-bg { position: absolute; inset: 0 0 -140px; z-index: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 72%, transparent 100%); }
+.lp-bg__slide { --i: 0; position: absolute; inset: 0; opacity: 0; }
+.lp-bg__slide:nth-child(2) { --i: 1; } .lp-bg__slide:nth-child(3) { --i: 2; }
+.lp-bg__slide:nth-child(4) { --i: 3; } .lp-bg__slide:nth-child(5) { --i: 4; }
+.lp-bg__slide b { position: absolute; inset: 0; background: var(--img) var(--pos, 50% 35%) / cover no-repeat #0a2245; }
+.lp-bg__slide--shop { --img: url("../img/hero/shop.webp"); --pos: 50% 30%; }
+.lp-bg__slide--designer { --img: url("../img/hero/designer.webp"); --pos: 70% 40%; }
+.lp-bg__slide--cafe { --img: url("../img/hero/cafe.webp"); --pos: 35% 40%; }
+.lp-bg__slide--market { --img: url("../img/hero/market.webp"); --pos: 45% 35%; }
+.lp-bg__slide--ofisi { --img: url("../img/hero/ofisi.webp"); --pos: 45% 35%; }
+/* Photos after the first wait until the page has loaded (js/home.js). */
+.lp-hero:not(.is-loaded) .lp-bg__slide:nth-child(n+2) { --img: none; }
+.lp-bg__shade { position: absolute; inset: 0; z-index: 6;
+  background: radial-gradient(56rem 24rem at 50% 44%, rgba(3, 10, 24, .58), transparent 72%),
+    linear-gradient(180deg, rgba(3, 10, 24, .62) 0%, rgba(3, 10, 24, .32) 38%, rgba(6, 22, 48, .62) 74%, #061630 100%); }
+.lp-bg__tag { position: absolute; z-index: 7; right: 28px; bottom: 170px; display: inline-flex; align-items: center; gap: .5rem;
+  padding: .5rem .85rem; border-radius: 999px; background: rgba(6, 22, 48, .55); color: #fff; font: 600 .8rem/1 var(--font-body);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.lp-bg__tags { position: absolute; inset: 0; z-index: 7; }
+.lp-bg__tag { --i: 0; opacity: 0; animation: lp-tag 30s ease infinite both; animation-delay: calc(var(--i) * 6s + .8s); }
+.lp-bg__tag:nth-child(2) { --i: 1; } .lp-bg__tag:nth-child(3) { --i: 2; } .lp-bg__tag:nth-child(4) { --i: 3; } .lp-bg__tag:nth-child(5) { --i: 4; }
+@keyframes lp-tag { 0% { opacity: 0; transform: translateY(8px); } 3% { opacity: 1; transform: none; } 18% { opacity: 1; transform: none; } 20%, 100% { opacity: 0; transform: translateY(-6px); } }
+.lp-bg__tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.lp-hero__top .lp-hero__copy { position: relative; z-index: 2; }
+.lp-hero__top .lp-lede { color: #d4deee; }
+.lp-hero__top h1 { text-shadow: 0 4px 30px rgba(0, 0, 0, .35); }
+.lp-bg__bars { display: flex; gap: 6px; justify-content: center; margin-top: 1.6rem; }
+.lp-bg__bars i { position: relative; width: 34px; height: 4px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .22); }
+.lp-bg__bars i::after { content: ""; position: absolute; inset: 0; background: var(--gradient); transform: scaleX(0); transform-origin: left;
+  animation: lp-bar 30s linear infinite both; }
+.lp-bg__bars i:nth-child(2)::after { animation-delay: 6s; } .lp-bg__bars i:nth-child(3)::after { animation-delay: 12s; }
+.lp-bg__bars i:nth-child(4)::after { animation-delay: 18s; } .lp-bg__bars i:nth-child(5)::after { animation-delay: 24s; }
+@keyframes lp-bar { 0% { transform: scaleX(0); } 20% { transform: scaleX(1); } 20.01%, 100% { transform: scaleX(0); } }
+
+/* A diagonal curtain opens each new photo, with a gold light passing across. */
+.lp-hero--wall .lp-bg__slide { animation: lp-wipe 30s cubic-bezier(.7, 0, .2, 1) infinite both; animation-delay: calc(var(--i) * 6s); }
+.lp-hero--wall .lp-bg__slide b { animation: lp-wipe-zoom 30s ease-out infinite both; animation-delay: calc(var(--i) * 6s); }
+@keyframes lp-wipe {
+  0% { opacity: 1; z-index: 3; clip-path: polygon(0 0, 0 0, -40% 100%, -40% 100%); }
+  5% { clip-path: polygon(0 0, 140% 0, 100% 100%, -40% 100%); }
+  20% { opacity: 1; z-index: 3; clip-path: polygon(0 0, 140% 0, 100% 100%, -40% 100%); }
+  20.01% { z-index: 2; } 25.5% { opacity: 1; } 25.51%, 100% { opacity: 0; z-index: 1; clip-path: polygon(0 0, 140% 0, 100% 100%, -40% 100%); } }
+@keyframes lp-wipe-zoom { 0% { transform: scale(1.18); } 8% { transform: scale(1.04); } 25%, 100% { transform: scale(1); } }
+.lp-bg__flash { position: absolute; inset: -20% -40%; z-index: 5; background: linear-gradient(105deg, transparent 42%, rgba(255, 190, 70, .0) 46%,
+  rgba(255, 190, 70, .45) 50%, rgba(255, 190, 70, 0) 54%, transparent 58%); transform: translateX(-60%); animation: lp-flash 6s cubic-bezier(.7, 0, .2, 1) infinite; }
+@keyframes lp-flash { 0% { transform: translateX(-60%); opacity: 1; } 25% { transform: translateX(60%); opacity: 1; } 26%, 100% { transform: translateX(60%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero--wall .lp-bg__slide, .lp-hero--wall .lp-bg__slide b { animation: none; }
+  .lp .lp-bg__slide:first-child { opacity: 1; }
+  .lp-bg__bars, .lp-bg__flash, .lp-bg__tags { display: none; }
+}
+@media (max-width: 760px) {
+  .lp-hero__top { padding-bottom: 1.5rem; }
+  .lp-bg { bottom: -90px; }
+  .lp-bg__slide--shop { --img: url("../img/hero/shop-m.webp"); }
+  .lp-bg__slide--designer { --img: url("../img/hero/designer-m.webp"); }
+  .lp-bg__slide--cafe { --img: url("../img/hero/cafe-m.webp"); }
+  .lp-bg__slide--market { --img: url("../img/hero/market-m.webp"); }
+  .lp-bg__slide--ofisi { --img: url("../img/hero/ofisi-m.webp"); }
+  .lp-bg__slide { --pos: 50% 30% !important; }
+  .lp-bg__tag { right: 12px; top: 84px; bottom: auto; font-size: .72rem; }
+  .lp-bg__bars { margin-top: 1.2rem; }
 }

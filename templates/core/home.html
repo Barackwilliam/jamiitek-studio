@@ -6,10 +6,16 @@
 {% block body_class %}studio-home lp{% endblock %}
 {% block main_class %}full{% endblock %}
 {% block messages_class %} container{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="preload" as="image" href="{% static 'img/hero/ofisi.webp' %}" media="(min-width: 761px)"><link rel="preload" as="image" href="{% static 'img/hero/ofisi-m.webp' %}" media="(max-width: 760px)"><script src="{% static 'js/home.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <section class="lp-hero lp-hero--wall" aria-labelledby="hero-title">
+  <div class="lp-hero__top">
+  <div class="lp-bg" aria-hidden="true">
+    {% for s in hero_slides %}<div class="lp-bg__slide lp-bg__slide--{{ s.key }}"><b></b></div>{% endfor %}
+    <div class="lp-bg__shade"></div>
+    <div class="lp-bg__tags">{% for s in hero_slides %}<span class="lp-bg__tag">{{ s.label }}</span>{% endfor %}</div><div class="lp-bg__flash"></div>
+  </div>
   <div class="lp-hero__glow" aria-hidden="true"></div>
   <div class="lp-wrap lp-hero__copy">
     <p class="lp-kicker"><span aria-hidden="true"></span>{% blocktranslate with n=template_total %}{{ n }} templates · Made for Tanzania{% endblocktranslate %}</p>
@@ -29,6 +35,8 @@
     <ul class="lp-chips" aria-label="{% translate 'Popular designs' %}">
       {% for c in categories %}<li><a href="{{ c.href }}">{{ c.title }}</a></li>{% endfor %}
     </ul>
+    <div class="lp-bg__bars" aria-hidden="true">{% for s in hero_slides %}<i></i>{% endfor %}</div>
+  </div>
   </div>
   <div class="lp-wall" aria-hidden="true">
     <div class="lp-wall__tilt">

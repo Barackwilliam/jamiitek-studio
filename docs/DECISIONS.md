@@ -746,3 +746,11 @@ Decisions should remain stable enough to support consistent development but flex
 - Sections: dark hero with the website box and "No website?" link, three tilted rows of templates sliding slowly; "What will you make today?" tiles; Tanzanian holidays row; how it works (`#plans`); features; questions (says video is coming soon); final call to sign up. Every template and tile opens that template in the studio; visitors sign up first and come straight back to it (`signup?next=/studio/new/?...`).
 - CSS only (`css/home.css`), no script, no new database queries, no motion for people who ask for less. The old home rules left `studio-theme.css`. Templates with photo spaces are left out of the showcase until it can use real photos.
 
+### DEC-046: Sliding Photos Behind The Home Page Headline
+
+- Date: 2026-12-30
+- The owner asked for attractive background photos that slide behind the hero headline, in a style of their own, and to see them first. Three slide styles were built as previews (soft zoom, diagonal curtain, strips); he picked the diagonal curtain with a gold light. He turned down the first photo (a wedding) and picked a woman at her laptop from three new ones.
+- Five free Pexels photos (licence checked on pexels.com/license), listed with their Pexels numbers in `static/img/hero/README.txt`. Each tag names what people make (business cards, Status posts, profiles, menus, flyers); no photo is shown as a customer or as backing the studio.
+- CSS only for the motion: 6 seconds a photo, 30 second loop, progress bars, a dark shade so the headline stays readable, and no motion for people who ask for less. Phones get 600 px wide crops.
+- Speed: only the first photo loads with the page (preloaded, 27 KB on a computer, 14 KB on a phone). `static/js/home.js` marks the hero as loaded after the page's load event, and only then are the other four photos asked for. No new database queries.
+
