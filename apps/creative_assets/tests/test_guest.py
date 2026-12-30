@@ -75,6 +75,24 @@ class ModalAuthTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    def test_start_free_opens_a_template_chooser(self):
+        # DEC-049: "Start free" lets a visitor pick what to make; every pick opens the editor with no account.
+        response = self.client.get(reverse("core:studio_try_choose"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn("/studio/try/?kind=card&amp;format=card&amp;template=navy", html)
+        self.assertIn("/studio/try/?kind=event&amp;format=invite&amp;event=wedding&amp;template=classic", html)
+        self.assertIn('id="db-gallery"', html)
+        self.assertNotIn("/accounts/signup/", html.split('<main', 1)[1])
+        with self.assertNumQueries(0):
+            self.client.get(reverse("core:studio_try_choose"))
+
+    def test_signed_in_people_choose_on_their_dashboard(self):
+        user = get_user_model().objects.create_user("chooser", password=STRONG)
+        self.client.force_login(user)
+        response = self.client.get(reverse("core:studio_try_choose"))
+        self.assertRedirects(response, reverse("core:home") + "#templates", fetch_redirect_response=False)
+
     def test_signup_answers_the_window_with_json(self):
         response = self.client.post(reverse("signup"), {"name": "Neema Mushi", "email": "neema@example.com",
                                                         "password": STRONG}, HTTP_X_STUDIO_MODAL="1")

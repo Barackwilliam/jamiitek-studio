@@ -137,6 +137,21 @@ def _start_url(kind, fmt, event="", business=None, template=""):
     return f"{reverse('core:studio_start')}?{urlencode(params)}"
 
 
+def catalog(url_for):
+    """The tiles and the template gallery rows, each with its address from url_for(kind, format, event, template).
+    The dashboard sends them to the studio for a business; visitors get the editor straight away (DEC-049)."""
+    tiles = [{"group": p[0], "kind": p[1], "format": p[2], "event": p[3], "title": p[4], "size": p[5],
+              "image": f"img/templates/{p[6]}.webp",
+              "url": url_for(p[1], p[2], p[3], p[7] if len(p) > 7 else "")} for p in PRODUCTS]
+    rows = []
+    for key, title, items in GALLERY_ROWS:
+        rows.append({"key": key, "title": title, "items": [
+            {"kind": k, "label": label, "image": f"img/templates/{k}-{t}.webp", "shape": "wide" if f in ("youtube", "a4l", "card") else "",
+             "search": f"{label} {title} {ROW_WORDS[key]} {SEARCH_WORDS[k]}".lower(), "url": url_for(k, f, e, t)}
+            for k, f, e, t, label in items]})
+    return tiles, rows
+
+
 def _greeting(now):
     hour = now.hour
     if 5 <= hour < 12:
@@ -195,15 +210,7 @@ def dashboard(request):
                 website_photos = len([c for c in candidate_images(current) if c["url"] not in have])
     biz = current.pk if current else None
     now = timezone.localtime()
-    tiles = [{"group": p[0], "kind": p[1], "format": p[2], "event": p[3], "title": p[4], "size": p[5],
-              "image": f"img/templates/{p[6]}.webp",
-              "url": _start_url(p[1], p[2], p[3], biz, p[7] if len(p) > 7 else "")} for p in PRODUCTS]
-    rows = []
-    for key, title, items in GALLERY_ROWS:
-        rows.append({"key": key, "title": title, "items": [
-            {"kind": k, "label": label, "image": f"img/templates/{k}-{t}.webp", "shape": "wide" if f in ("youtube", "a4l", "card") else "",
-             "search": f"{label} {title} {ROW_WORDS[key]} {SEARCH_WORDS[k]}".lower(), "url": _start_url(k, f, e, biz, t)}
-            for k, f, e, t, label in items]})
+    tiles, rows = catalog(lambda kind, fmt, event, template: _start_url(kind, fmt, event, biz, template))
     counts = {p.pk: 0 for p in projects}
     for d in Poster.objects.filter(project__owner=request.user).values_list("project_id", flat=True):
         counts[d] = counts.get(d, 0) + 1

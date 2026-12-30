@@ -218,7 +218,7 @@ class FlowTests(StudioCase):
         self.client.logout()
         guest = self.client.get("/")
         self.assertContains(guest, "No website?")
-        self.assertContains(guest, 'href="/studio/try/?kind=card&amp;format=card&amp;template=navy"')
+        self.assertContains(guest, 'href="/studio/try/templates/"')
 
 
 class PhaseOneTests(StudioCase):

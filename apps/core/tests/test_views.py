@@ -65,7 +65,7 @@ class HomePageTests(TestCase):
         # DEC-048: the "No website?" start stands out as a card with clear promises.
         response = self.client.get(reverse("core:home"))
         # The card opens the editor straight away; the account comes later (DEC-047).
-        self.assertContains(response, 'class="lp-alt lp-alt--card" href="/studio/try/?kind=card&amp;format=card&amp;template=navy"')
+        self.assertContains(response, 'class="lp-alt lp-alt--card" href="/studio/try/templates/"')
         self.assertNotContains(response, "/accounts/signup/?next=")
         self.assertContains(response, "Start free")
         self.assertContains(response, "No card needed")
