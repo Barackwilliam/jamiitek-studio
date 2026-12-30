@@ -754,3 +754,14 @@ Decisions should remain stable enough to support consistent development but flex
 - CSS only for the motion: 6 seconds a photo, 30 second loop, progress bars, a dark shade so the headline stays readable, and no motion for people who ask for less. Phones get 600 px wide crops.
 - Speed: only the first photo loads with the page (preloaded, 27 KB on a computer, 14 KB on a phone). `static/js/home.js` marks the hero as loaded after the page's load event, and only then are the other four photos asked for. No new database queries.
 
+### DEC-047: Edit A Template Before Signing Up, Then A Small Sign-Up Window
+
+- Date: 2026-12-30
+- The owner asked that visitors start editing a template without an account, and that after about five changes, or when they save, a very smooth window (not a new page) asks them to create an account or log in to continue or save, without losing their work.
+- `/studio/try/` opens the same editor for a visitor (`creative_assets/guest.py`). Templates on the home page now link there instead of to sign-up. Signed-in people are sent on to `/studio/new/` as before.
+- Nothing is stored on the server for visitors: no project, no design, no upload. The design is kept in their own browser (IndexedDB, DEC-042) under the id `guest`, saved again 1.2 s after each change. Photos they add stay on the device too. No AI runs for visitors.
+- `static/js/guest-gate.js` counts changes. After `GUEST_GATE_AFTER` changes (5) the window opens; the first time it may be closed ("Not now, keep editing"), the next time, after as many more changes, it must be answered. `GUEST_GATE_HARD=true` makes the first one required too. Save, PNG, print PDF and adding a photo without device storage always open it.
+- The window shows the visitor's own design, has Create account and Log in tabs, and sends the form in the background (`X-Studio-Modal: 1`); sign-up and log-in answer with JSON (`{"ok": true}` or field errors). The same rate limits and password rules apply.
+- When the account is ready the page goes to `/studio/claim/`, which uses their latest business or makes one called "Your Business", and opens the editor with `local=<id>&claim=1`. The editor moves the design (and photos) from `guest` to that business on this device and shows a short "You are in" note.
+- Limits: a visitor whose browser blocks IndexedDB keeps the design only while the page is open; after sign-up they get a fresh copy of the template.
+

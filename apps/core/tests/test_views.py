@@ -25,7 +25,8 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse("core:home"))
         self.assertContains(response, "img/showcase/event-classic.webp")
         self.assertContains(response, 'class="lp-wall"')
-        self.assertContains(response, "/accounts/signup/?next=%2Fstudio%2Fnew%2F%3Fkind%3Devent%26format%3Dinvite")
+        # DEC-047: a template opens in the studio straight away, no account needed first.
+        self.assertContains(response, "/studio/try/?kind=event&amp;format=invite&amp;event=wedding")
         self.assertContains(response, 'id="plans"')
         self.assertNotContains(response, "Reel video")
         self.assertNotContains(response, "Safari Coffee House")

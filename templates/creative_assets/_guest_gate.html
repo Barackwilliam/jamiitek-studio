@@ -1,0 +1,66 @@
+{% load i18n static %}{# The sign-up window for visitors trying the studio without an account (DEC-047). Forms are sent in the background by guest-gate.js. #}
+<dialog class="gg" id="gg" aria-labelledby="gg-title" aria-describedby="gg-sub"
+  data-hard="{% if data.gate.hard %}1{% endif %}" data-after="{{ data.gate.after }}"
+  data-busy="{% translate 'One moment…' %}" data-failed="{% translate 'Something went wrong. Check your connection and try again.' %}">
+  <div class="gg-card">
+    <span class="gg-handle" aria-hidden="true"></span>
+    <button type="button" class="gg-x" id="gg-x" aria-label="{% translate 'Close' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+
+    <div class="gg-art" aria-hidden="true">
+      <span class="gg-glow"></span>
+      <span class="gg-orbit gg-orbit--a"></span><span class="gg-orbit gg-orbit--b"></span>
+      <figure class="gg-preview"><img id="gg-thumb" alt="" width="240" height="240"><span class="gg-shine"></span></figure>
+      <p class="gg-safe">{% include "includes/check_icon.html" %}<span>{% translate "Your design is safe on this device" %}</span></p>
+      <ul class="gg-perks">
+        <li>{% translate "Save and come back any time" %}</li>
+        <li>{% translate "Download PNG and print-ready PDF" %}</li>
+        <li>{% translate "Add your own photos and logo" %}</li>
+      </ul>
+    </div>
+
+    <div class="gg-body">
+      <div class="gg-panel" id="gg-panel">
+        <p class="gg-kicker">{% translate "Free forever · No card" %}</p>
+        <h2 id="gg-title" tabindex="-1"
+          data-continue="{% translate 'Looking good! Keep going for free' %}"
+          data-save="{% translate 'Save your design' %}"
+          data-download="{% translate 'Download your design' %}"
+          data-upload="{% translate 'Add your own photos' %}">{% translate "Looking good! Keep going for free" %}</h2>
+        <p class="gg-sub" id="gg-sub">{% translate "Create your free account in a few seconds. Your design comes with you, exactly as it is." %}</p>
+
+        <div class="gg-tabs" role="tablist" aria-label="{% translate 'Account' %}">
+          <span class="gg-tabs__pill" aria-hidden="true"></span>
+          <button type="button" role="tab" class="gg-tab is-on" id="gg-tab-signup" aria-controls="gg-signup" aria-selected="true">{% translate "Create account" %}</button>
+          <button type="button" role="tab" class="gg-tab" id="gg-tab-login" aria-controls="gg-login" aria-selected="false" tabindex="-1">{% translate "Log in" %}</button>
+        </div>
+
+        <form class="gg-form" id="gg-signup" role="tabpanel" aria-labelledby="gg-tab-signup" action="{{ data.urls.signup }}" method="post" novalidate>
+          {% csrf_token %}
+          <label class="gg-field"><span>{% translate "Your name" %}</span><input name="name" autocomplete="name" maxlength="150" required placeholder="{% translate 'Neema Mushi' %}"></label>
+          <label class="gg-field"><span>{% translate "Email" %}</span><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="{% translate 'you@business.co.tz' %}"></label>
+          <label class="gg-field gg-field--pw"><span>{% translate "Password" %}</span><input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="{% translate 'At least 8 characters' %}"><button type="button" class="gg-eye" data-eye aria-label="{% translate 'Show password' %}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></label>
+          <p class="gg-error" data-error-for="__all__" role="alert" hidden></p>
+          <button type="submit" class="gg-go"><span>{% translate "Create free account & continue" %}</span><i class="gg-spin" aria-hidden="true"></i></button>
+        </form>
+
+        <form class="gg-form" id="gg-login" role="tabpanel" aria-labelledby="gg-tab-login" action="{{ data.urls.login }}" method="post" novalidate hidden>
+          {% csrf_token %}
+          <label class="gg-field"><span>{% translate "Email or username" %}</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+          <label class="gg-field gg-field--pw"><span>{% translate "Password" %}</span><input name="password" type="password" autocomplete="current-password" required><button type="button" class="gg-eye" data-eye aria-label="{% translate 'Show password' %}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></label>
+          <p class="gg-error" data-error-for="__all__" role="alert" hidden></p>
+          <button type="submit" class="gg-go"><span>{% translate "Log in & continue" %}</span><i class="gg-spin" aria-hidden="true"></i></button>
+        </form>
+
+        <p class="gg-fine">{% translate "We only use your email to let you log in." %}</p>
+        <button type="button" class="gg-later" id="gg-later">{% translate "Not now, keep editing" %}</button>
+        <a class="gg-later" id="gg-home" href="{% url 'core:home' %}" hidden>{% translate "Back to the home page" %}</a>
+      </div>
+
+      <div class="gg-done" id="gg-done" hidden>
+        <svg class="gg-tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2>{% translate "You are in!" %}</h2>
+        <p>{% translate "Opening your design…" %}</p>
+      </div>
+    </div>
+  </div>
+</dialog>

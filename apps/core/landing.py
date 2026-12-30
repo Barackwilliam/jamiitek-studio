@@ -75,14 +75,13 @@ CATEGORIES = [
 
 
 def start_url(kind, fmt, event="", template=""):
-    """The studio address for one template; visitors go through sign-up first and come straight back to it."""
+    """The studio address for one template: visitors start editing at once, no account needed (DEC-047)."""
     params = {"kind": kind, "format": fmt}
     if event:
         params["event"] = event
     if template:
         params["template"] = template
-    target = f"{reverse('core:studio_start')}?{urlencode(params)}"
-    return f"{reverse('signup')}?{urlencode({'next': target})}"
+    return f"{reverse('core:studio_try')}?{urlencode(params)}"
 
 
 def item(name):
