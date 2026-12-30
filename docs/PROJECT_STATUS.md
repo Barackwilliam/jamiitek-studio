@@ -641,6 +641,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: `creative_assets/tests/test_guest.py` (guest page data, nothing stored, settings, redirect for signed-in people, JSON sign-up and log-in, claim) and the home page test. Full suite OK.
 - Manual, in Qt WebEngine at 1366 x 820 and 390 x 800: five changes open the window over the editor (bottom sheet on phones), sign-up inside it, the editor opens again in the new account with the changed words kept, and the "You are in" note shows.
 
+### 4.32 Verification record: "No website?" start card (DEC-048)
+
+- Date: 2026-12-30. Branch `claude/no-website-card`, on top of PR #43.
+- Changed: `templates/core/home.html` (card and promises in place of the small line), `static/css/home.css` (card styles; old `.lp-note` rules removed), `core/tests/test_views.py`.
+- Tests: home shows the card linking to the business-name start, the two promises and the log-in link. Home still makes 0 queries.
+- Manual, in Qt WebEngine at 390 x 844 and 1280 x 800: card readable over every photo, no sideways scroll.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

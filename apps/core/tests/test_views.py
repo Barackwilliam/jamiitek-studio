@@ -61,6 +61,15 @@ class HomePageTests(TestCase):
             css = f.read()
         self.assertIn(".lp-hero:not(.is-loaded) .lp-bg__slide:nth-child(n+2) { --img: none; }", css)
 
+    def test_home_page_shows_the_no_website_start_card(self):
+        # DEC-048: the "No website?" start stands out as a card with clear promises.
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, 'class="lp-alt lp-alt--card" href="/accounts/signup/?next=')
+        self.assertContains(response, "Start free")
+        self.assertContains(response, "No card needed")
+        self.assertContains(response, 'class="lp-trust"')
+        self.assertNotContains(response, 'class="lp-note"')
+
     def test_pages_use_jamiitek_colours(self):
         # DEC-032: studio uses JamiiTek's navy and gold, not purple.
         response = self.client.get(reverse("core:home"))

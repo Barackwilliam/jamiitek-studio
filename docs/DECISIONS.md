@@ -765,3 +765,10 @@ Decisions should remain stable enough to support consistent development but flex
 - When the account is ready the page goes to `/studio/claim/`, which uses their latest business or makes one called "Your Business", and opens the editor with `local=<id>&claim=1`. The editor moves the design (and photos) from `guest` to that business on this device and shows a short "You are in" note.
 - Limits: a visitor whose browser blocks IndexedDB keeps the design only while the page is open; after sign-up they get a fresh copy of the template.
 
+### DEC-048: "No Website?" Start Card On The Home Page
+
+- Date: 2026-12-30
+- The owner said the line under the hero form ("No website? Start with your business name · Free account · No card · Log in") looked hidden and asked for it to stand out with a luxurious look. Three looks were built as previews (a glass card, a gold outline button, a ribbon); he picked the glass card.
+- The line is now a frosted glass card with a gold edge, a shop icon, "No website?", one short sentence and a "Start free" button; the whole card is one link to the same start (sign up, then the business-name page). Under it, "Free account" and "No card needed" carry green ticks, then "Have an account? Log in".
+- CSS only, no new requests or queries. On phones the button takes the full width of the card.
+

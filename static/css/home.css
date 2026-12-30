@@ -32,8 +32,6 @@
 .lp-start input { flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; outline: 0; background: transparent; color: #0b1730;
   font: 500 1.05rem/1 var(--font-body); }
 .lp-start input::placeholder { color: #98a3b6; }
-.lp-note { margin: 1rem 0 0; font: 400 .92rem/1.6 var(--font-body); }
-.lp-note a { font-weight: 600; }
 .lp-error { margin: .75rem 0 0; }
 
 .lp-chips { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.6rem 0 0; padding: 0; list-style: none; }
@@ -50,8 +48,6 @@
 .lp-hero--wall .lp-kicker { color: #ffe1a8; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 .lp-hero--wall h1 { max-width: 19ch; font-size: clamp(2.3rem, 5.2vw, 4rem); }
 .lp-hero--wall .lp-lede { max-width: 40rem; color: #b8c5dc; }
-.lp-hero--wall .lp-note { color: #9fb0cb; }
-.lp-hero--wall .lp-note a { color: #ffd38a; }
 .lp-hero--wall .lp-chips { justify-content: center; }
 .lp-hero--wall .lp-chips a { color: #e5ecf8; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 .lp-hero--wall .lp-chips a:hover { background: rgba(255, 255, 255, .15); }
@@ -188,9 +184,6 @@
   .lp-start__ico { display: none; }
   .lp-start input { flex-basis: 100%; height: 48px; padding: 0 .75rem; }
   .lp-start .lp-btn { flex: 1; }
-  .lp-note { font-size: .88rem; }
-  .lp-note__b { display: block; }
-  .lp-note__b > span:first-child { display: none; }
   .lp-lede { font-size: 1rem; margin-top: 1rem; }
   .lp-hero--wall .lp-chips { display: none; }
   .lp-hero--wall .lp-start { margin-top: 1.5rem; }
@@ -284,4 +277,31 @@
   .lp-bg__slide { --pos: 50% 30% !important; }
   .lp-bg__tag { right: 12px; top: 84px; bottom: auto; font-size: .72rem; }
   .lp-bg__bars { margin-top: 1.2rem; }
+}
+
+/* ---------- "No website?" start card (DEC-048) ---------- */
+.lp-alt svg, .lp-trust svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.lp-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.1rem; margin: .9rem 0 0; padding: 0; list-style: none;
+  font: 500 .88rem/1.4 var(--font-body); color: #c9d5ea; }
+.lp-trust li { display: inline-flex; align-items: center; gap: .35rem; }
+.lp-trust svg { color: #5fd39a; font-size: 1.05rem; }
+.lp-trust a { color: #ffd38a; font-weight: 700; text-decoration: none; border-bottom: 1px solid rgba(255, 211, 138, .45); }
+/* A frosted glass card with a gold edge, so people with no website see their way in. */
+.lp-alt--card { position: relative; display: flex; align-items: center; gap: .9rem; width: 100%; max-width: 620px; margin-top: 1rem; padding: .8rem .8rem .8rem 1rem;
+  border-radius: 18px; text-align: left; text-decoration: none; color: #fff; background: linear-gradient(135deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 138, .38), 0 20px 40px -24px rgba(0, 0, 0, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: transform .2s ease, box-shadow .2s ease; }
+.lp-alt--card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 211, 138, .7), 0 24px 46px -22px rgba(245, 166, 35, .45); }
+.lp-alt__ico { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 14px; color: #2a1702; background: var(--gradient);
+  box-shadow: 0 10px 20px -10px rgba(255, 122, 61, .9); }
+.lp-alt__ico svg { width: 24px; height: 24px; stroke-width: 1.9; }
+.lp-alt__txt { display: flex; flex-direction: column; gap: .15rem; flex: 1; min-width: 0; }
+.lp-alt__txt b { font: 800 1.08rem/1.2 var(--font-head); letter-spacing: -.01em; }
+.lp-alt__txt span { font: 400 .9rem/1.35 var(--font-body); color: #c9d5ea; }
+.lp-alt__go { display: inline-flex; align-items: center; gap: .4rem; flex: none; padding: .75rem 1rem; border-radius: 12px; font: 700 .92rem/1 var(--font-body);
+  color: #ffd38a; background: rgba(255, 211, 138, .12); box-shadow: inset 0 0 0 1px rgba(255, 211, 138, .45); }
+@media (max-width: 760px) {
+  .lp-alt--card { flex-wrap: wrap; padding: .9rem; }
+  .lp-alt__go { flex: 1 1 100%; justify-content: center; }
+  .lp-trust { font-size: .84rem; }
 }
