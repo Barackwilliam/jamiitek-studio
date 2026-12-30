@@ -7,7 +7,7 @@ the claim address below gives the design a business in their account and opens i
 """
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
@@ -16,7 +16,7 @@ from django.views.decorators.http import require_safe
 
 from apps.projects.models import Project
 
-from .dashboard import design_url
+from .dashboard import GALLERY, GROUPS, catalog, design_url
 from .design_views import LOCAL_ID, TEMPLATE_ID, _editor, kind_and_format
 
 
@@ -37,6 +37,23 @@ def try_studio(request):
         params = {"kind": kind, "format": fmt, "event": event, "template": template}
         return redirect(f"{reverse('core:studio_start')}?{urlencode({k: v for k, v in params.items() if v})}")
     return _editor(request, None, None, None, kind, fmt, event, template, request.GET.get("local", ""))
+
+
+def _try_url(kind, fmt, event="", template=""):
+    params = {"kind": kind, "format": fmt, "event": event, "template": template}
+    return f"{reverse('core:studio_try')}?{urlencode({k: v for k, v in params.items() if v})}"
+
+
+@require_safe
+def choose(request):
+    """Where "Start free" lands (DEC-049): every kind of design and every template, so a visitor picks what to make
+    before the editor opens. Signed-in people have the same choice on their dashboard."""
+    if request.user.is_authenticated:
+        return redirect(f"{reverse('core:home')}#templates")
+    tiles, rows = catalog(_try_url)
+    blank = _try_url("poster", "square")
+    return render(request, "creative_assets/guest_choose.html", {
+        "tiles": tiles, "rows": rows, "groups": GROUPS, "template_count": len(GALLERY), "blank_url": blank})
 
 
 @login_required

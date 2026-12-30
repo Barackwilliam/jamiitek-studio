@@ -648,6 +648,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: home shows the card linking to the business-name start, the two promises and the log-in link. Home still makes 0 queries.
 - Manual, in Qt WebEngine at 390 x 844 and 1280 x 800: card readable over every photo, no sideways scroll.
 
+### 4.33 Verification record: template chooser for visitors (DEC-049)
+
+- Date: 2026-12-30. Branch `claude/start-free-picker`.
+- Changed: `creative_assets/dashboard.py` (`catalog()` shared), `creative_assets/guest.py` (`choose`), `core/urls.py`, `core/landing.py`, `templates/creative_assets/guest_choose.html` (new), `static/css/dashboard.css`, tests.
+- Tests: the chooser lists templates that open the visitor editor, makes 0 queries, and sends signed-in people to their dashboard.
+- Manual, in Qt WebEngine at 390 x 844 and 1280 x 800: search, groups and rows show as on the dashboard, no sideways scroll.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

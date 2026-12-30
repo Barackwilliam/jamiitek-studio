@@ -773,3 +773,11 @@ Decisions should remain stable enough to support consistent development but flex
 - CSS only, no new requests or queries. On phones the button takes the full width of the card.
 - Fix the same day: the card and the "Start designing free" button at the bottom first still went to sign-up. The owner pointed out that visitors should start editing first (DEC-047), so both now open the navy business card in the editor for visitors (`/studio/try/?kind=card&format=card&template=navy`), where they type their business name and phone, and the card says no account is needed to start.
 
+### DEC-049: "Start Free" Opens A Template Chooser For Visitors
+
+- Date: 2026-12-30
+- After DEC-048, "Start free" opened the navy business card straight away. The owner said it forced everyone to start with that card and asked for a template section first.
+- `/studio/try/templates/` (`creative_assets/guest.py`, `guest_choose.html`) shows visitors the same choice signed-in people have on their dashboard: search, groups, every kind of design, "Start from scratch" and all the gallery rows. Each link opens the visitor editor (`/studio/try/?...`), with no account, and the sign-up window comes later as in DEC-047.
+- The dashboard and this page share one list (`dashboard.catalog()`), so a new template shows in both. Signed-in people who open the address go to their dashboard's templates. The page makes no database queries.
+- "Start free" on the home page card and "Start designing free" at the bottom now open this page.
+

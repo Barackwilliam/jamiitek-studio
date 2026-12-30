@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Choose a design" %} · JamiiTek AI Studio{% endblock %}
+{% block description %}{% translate "Pick a poster, flyer, business card, certificate or event card and start editing at once. No account needed to start." %}{% endblock %}
+{% block main_class %}full db-main{% endblock %}
+{% block body_class %}db-page{% endblock %}
+{% block messages_class %} container{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+{# Visitors choose what to make before the editor opens (DEC-049). Every link opens the editor at once, no account. #}
+<div class="db db--guest" id="top">
+  <div class="db-body">
+    <section class="db-hero" id="create" aria-labelledby="db-title">
+      <div class="db-hero__grid" aria-hidden="true"></div>
+      <p class="db-pill"><span class="db-pill__dot" aria-hidden="true"></span>{% translate "Free · No account needed to start" %}</p>
+      <h1 id="db-title">{% translate "What will you" %} <span class="db-hero__accent">{% translate "design today?" %}</span></h1>
+      <div class="db-hero__row">
+        <label class="db-search"><span class="sr-only">{% translate "Search designs" %}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="db-search" placeholder="{% translate 'Search: flyer, harusi, business card…' %}" autocomplete="off">
+        </label>
+      </div>
+      <div class="db-chips" role="tablist" aria-label="{% translate 'Kinds of design' %}">
+        {% for key, label in groups %}<button type="button" class="db-chip{% if forloop.first %} is-on{% endif %}" data-group="{{ key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
+      </div>
+      <p class="db-guest-note">{% translate "Pick a design, type your details and see it change. Save it later with a free account." %} {% translate "Have an account?" %} <a href="{% url 'login' %}">{% translate "Log in" %}</a></p>
+    </section>
+
+    <section class="db-section" aria-labelledby="explore-title">
+      <div class="db-head"><h2 id="explore-title">{% translate "Explore what you can make" %}</h2></div>
+      <ul class="db-tiles" id="db-tiles">
+        {% for tile in tiles %}
+          <li class="db-tile db-tile--{{ tile.group }}" data-group="{{ tile.group }}" data-search="{{ tile.title|lower }} {{ tile.size|lower }} {{ tile.kind }} {{ tile.event }}">
+            <a href="{{ tile.url }}">
+              <span class="db-tile__words"><b>{{ tile.title }}</b><small>{{ tile.size }}</small></span>
+              <span class="db-tile__pic" aria-hidden="true"><img src="{% static tile.image %}" alt="" loading="lazy" decoding="async"></span>
+            </a>
+          </li>
+        {% endfor %}
+        <li class="db-tile db-tile--social" data-group="social" data-search="blank empty tupu scratch">
+          <a href="{{ blank_url }}">
+            <span class="db-tile__words"><b>{% translate "Start from scratch" %}</b><small>{% translate "A blank page" %}</small></span>
+            <span class="db-tile__pic db-tile__pic--icon" aria-hidden="true">＋</span>
+          </a>
+        </li>
+      </ul>
+      <p class="db-empty" id="db-no-match" hidden>{% translate "Nothing matches. Try another word, like flyer, kadi or harusi." %}</p>
+    </section>
+
+    <section class="db-section" id="templates" aria-labelledby="tpl-title">
+      <div class="db-head">
+        <h2 id="tpl-title">{% blocktranslate count counter=template_count %}{{ counter }} template{% plural %}{{ counter }} templates{% endblocktranslate %}</h2>
+      </div>
+      <div class="db-gallery" id="db-gallery">
+        {% for row in rows %}
+          <section class="db-row" data-row="{{ row.key }}" aria-labelledby="row-{{ row.key }}">
+            <div class="db-row__head">
+              <h3 id="row-{{ row.key }}">{{ row.title }}</h3>
+              <button type="button" class="db-row__all" data-all="{{ row.key }}" aria-expanded="false"
+                data-more="{% blocktranslate count counter=row.items|length %}See all {{ counter }}{% plural %}See all {{ counter }}{% endblocktranslate %}" data-less="{% translate 'Show less' %}">{% blocktranslate count counter=row.items|length %}See all {{ counter }}{% plural %}See all {{ counter }}{% endblocktranslate %}</button>
+            </div>
+            <ul class="db-row__list">
+              {% for g in row.items %}
+                <li class="{% if g.shape %}is-{{ g.shape }}{% endif %}" data-kind="{{ g.kind }}" data-search="{{ g.search }}"><a href="{{ g.url }}"><span class="db-gimg"><img src="{% static g.image %}" alt="" loading="lazy" decoding="async"></span><b>{{ g.label }}</b></a></li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

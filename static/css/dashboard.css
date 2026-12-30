@@ -256,3 +256,9 @@ html { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .db-hero__grid, .db-pill__dot, .db-hero__accent, .db-bento__tile::after, .db-bento__size i { animation: none; }
 }
+
+/* Visitors' template chooser (DEC-049): the same page without the side menu. */
+.db--guest { grid-template-columns: minmax(0, 1fr); }
+.db--guest .db-body { width: 100%; max-width: 1320px; margin: 0 auto; box-sizing: border-box; }
+.db-guest-note { position: relative; margin: 1rem 0 0; color: #c9d5ea; font: 500 .92rem/1.5 var(--font-body); }
+.db-guest-note a { color: #ffd38a; font-weight: 700; }
