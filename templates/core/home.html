@@ -31,7 +31,7 @@
       <button type="submit" class="lp-btn lp-btn--gold">{% translate "Create my content" %}</button>
     </form>
     {% if scan_error %}<p class="scan-error lp-error" id="scan-error" role="alert">{{ scan_error }}{% if not user.is_authenticated %} <a href="{% url 'signup' %}">{% translate "Create a free account" %}</a>{% endif %}</p>{% endif %}
-    <a class="lp-alt lp-alt--card" href="{% url 'signup' %}?next={% filter urlencode:'' %}{% url 'projects:create' %}?studio=1{% endfilter %}"><span class="lp-alt__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M3 6l2-3h14l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 19v-5h4v5"/></svg></span><span class="lp-alt__txt"><b>{% translate "No website?" %}</b><span>{% translate "Start with just your business name and phone." %}</span></span><span class="lp-alt__go">{% translate "Start free" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    <a class="lp-alt lp-alt--card" href="{{ start_free_href }}"><span class="lp-alt__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M3 6l2-3h14l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 19v-5h4v5"/></svg></span><span class="lp-alt__txt"><b>{% translate "No website?" %}</b><span>{% translate "Open a business card and type your business name and phone. No account needed to start." %}</span></span><span class="lp-alt__go">{% translate "Start free" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
     <ul class="lp-trust"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>{% translate "Free account" %}</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>{% translate "No card needed" %}</li><li>{% translate "Have an account?" %} <a href="{% url 'login' %}">{% translate "Log in" %}</a></li></ul>
     <ul class="lp-chips" aria-label="{% translate 'Popular designs' %}">
       {% for c in categories %}<li><a href="{{ c.href }}">{{ c.title }}</a></li>{% endfor %}
@@ -179,7 +179,7 @@
     <h2 id="cta-title">{% translate "Your next design is a few taps away" %}</h2>
     <p>{% translate "Free account. No card. Works on any phone." %}</p>
     <div class="lp-cta__btns">
-      <a class="lp-btn lp-btn--gold" href="{% url 'signup' %}">{% translate "Start designing free" %}</a>
+      <a class="lp-btn lp-btn--gold" href="{{ start_free_href }}">{% translate "Start designing free" %}</a>
       <a class="lp-btn lp-btn--ghost" href="https://scan.jamiitek.co.tz/">{% translate "Check my website score" %} &rarr;</a>
     </div>
   </div>
