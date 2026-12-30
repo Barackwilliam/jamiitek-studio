@@ -59,6 +59,19 @@
   var canvas, history = [], future = [], busy = false, dirty = false, posterId = D.posterId;
   // Designs and uploaded photos are kept on this device when the browser allows it (DEC-042).
   var STORE = window.StudioStore, onDevice = false, localId = null, localCreated = null;
+  // A visitor without an account (DEC-047): their design is kept on this device only, and guest-gate.js asks them
+  // to create an account after a few changes or when they save or download.
+  var GUEST = !!D.guest, claimed = false;
+  function emit(name, detail) { root.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); }
+  function gate(reason) { emit("ds:gate", { reason: reason }); }
+  var keepSoon = (function () {
+    var timer;
+    return function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (onDevice) saveOnDevice().then(function () { markDirty(false); }, function () {}); }, 1200);
+    };
+  })();
+  function guestChanged() { if (!GUEST) return; emit("ds:change"); keepSoon(); }
 
   var PHONE = window.matchMedia("(max-width: 760px), (max-height: 520px) and (max-width: 1000px)");
   function phone() { return PHONE.matches; }
@@ -357,7 +370,7 @@
     }
     canvas.renderAll();
     busy = false;
-    if (pages) { history = [snapshot()]; future = []; templateMark = 1; markDirty(true); refreshUndo(); renderPageBar(); }
+    if (pages) { history = [snapshot()]; future = []; templateMark = 1; markDirty(true); refreshUndo(); renderPageBar(); guestChanged(); }
     else { record(); templateMark = history.length; }
   }
 
@@ -568,6 +581,7 @@
     future = [];
     markDirty(history.length > 1);
     refreshUndo();
+    guestChanged();
   }
   var recordSoon = (function () { var timer; return function () { clearTimeout(timer); timer = setTimeout(record, 350); }; })();
   async function restore(json) {
@@ -988,6 +1002,7 @@
     var err = $("ds-upload-error");
     err.hidden = true;
     if (!input.files.length) return;
+    if (GUEST && !onDevice) { input.value = ""; gate("upload"); return; }
     if (onDevice) {
       try {
         var got = await uploadOnDevice(form, input);
@@ -1098,6 +1113,7 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
   async function download() {
+    if (GUEST) { gate("download"); return; }
     canvas.discardActiveObject(); canvas.requestRenderAll();
     var url = await renderPage(canvas.toObject(EXTRA), 1, "png");
     var page = pages ? "-" + (((KINDS.pageNames[KIND] || [])[cur]) || (cur + 1)).toString().toLowerCase() : "";
@@ -1140,6 +1156,7 @@
     return new Blob(parts, { type: "application/pdf" });
   }
   async function downloadPdf() {
+    if (GUEST) { gate("download"); return; }
     var info2 = D.print && D.print[D.format];
     if (!info2) return;
     var btn = $("ds-pdf"); btn.disabled = true; status(t("making-pdf"));
@@ -1180,6 +1197,11 @@
   }
   async function save() {
     var btn = $("ds-save");
+    if (GUEST) {
+      if (onDevice) { try { await saveOnDevice(); markDirty(false); } catch (e) { /* the window still opens */ } }
+      gate("save");
+      return;
+    }
     btn.disabled = true; status(t("saving"));
     if (onDevice) {
       try { await saveOnDevice(); markDirty(false); }
@@ -1268,6 +1290,14 @@
     if (!onDevice) return;
     if (D.start.local) {
       var rec = await STORE.getDesign(D.start.local);
+      // Just signed up or logged in: the design made as a visitor moves into this business.
+      if (rec && D.start.claim && rec.projectId === "guest" && rec.kind === KIND) {
+        rec.projectId = D.projectId; rec.projectName = D.name;
+        await STORE.saveDesign(rec);
+        var theirs = await STORE.listPhotos("guest");
+        for (var p = 0; p < theirs.length; p++) { theirs[p].projectId = D.projectId; await STORE.savePhoto(theirs[p]); }
+        claimed = true;
+      }
       if (rec && String(rec.projectId) === String(D.projectId) && rec.kind === KIND) {
         localId = rec.id; localCreated = rec.createdAt; D.design = rec.design; D.start.askSize = false;
         if (rec.format === "custom") D.sizes.custom = [rec.width, rec.height];
@@ -1328,6 +1358,8 @@
     refreshUndo();
     markDirty(false);
     if (D.start.missing) status(t("not-found"));
+    if (claimed) { status(t("saved-device")); emit("ds:claimed"); }
+    if (claimed && window.history) window.history.replaceState(null, "", location.href.replace(/([?&])claim=1&?/, "$1").replace(/[?&]$/, ""));
 
     canvas.on("object:modified", record);
     canvas.on("text:changed", function () { syncProps(); recordSoon(); });
@@ -1366,7 +1398,14 @@
     if (phone() && KIND !== "poster" && !D.design) sheet(true);
     $("ds-sheet-close").addEventListener("click", function () { sheet(false); });
     canvas.on("mouse:up", function () { if (fitLater) { fitLater = false; refit(); } });
-    window.dsStudio = { canvas: canvas,
+    window.dsStudio = { canvas: canvas, guest: GUEST,
+      // For the sign-up window: keep the design on this device now and say where it can be opened again.
+      keep: async function () {
+        if (!onDevice) return null;
+        await saveOnDevice(); markDirty(false);
+        return { local: localId, kind: KIND, format: D.format, thumb: await renderPage(allPages()[0], Math.min(1, 360 / Math.max(W, H)), "jpeg", 0.85) };
+      },
+      thumb: function () { return renderPage(allPages()[0], Math.min(1, 360 / Math.max(W, H)), "jpeg", 0.85); },
       setInfo: function (o) { Object.assign(info, o || {}); return true; },
       renderTemplate: function (id, width) {
         window.dsThumb = null;
@@ -1374,6 +1413,7 @@
           .then(function (url) { window.dsThumb = url; }, function (e) { window.dsThumb = "error:" + e; });
         return true;
       }, select: function (name) { var o = canvas.getObjects().find(function (x) { return x.name === name; }); if (o) { canvas.setActiveObject(o); syncProps(); canvas.requestRenderAll(); } return !!o; } };
+    emit("ds:ready");
   }
 
   if (fabric) start(); else window.addEventListener("load", function () { fabric = window.fabric; if (fabric) start(); });

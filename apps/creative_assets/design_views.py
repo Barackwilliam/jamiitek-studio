@@ -139,10 +139,20 @@ def _library(project):
     )
 
 
-def _editor(request, project, poster, pack, kind, fmt, event="", template="", local=""):
+# What the templates print for a visitor without an account (DEC-047): plain sample words they change themselves.
+GUEST_BIZ = {
+    "name": _lazy("Your Business"), "description": "", "offerings": [], "prices": [],
+    "phones": ["0712 345 678"], "email": "", "address": _lazy("Dar es Salaam"), "hours": "", "social": [], "website": "",
+}
+GUEST = "guest"
+
+
+def _editor(request, project, poster, pack, kind, fmt, event="", template="", local="", claim=False):
+    """The studio page. project is None for a visitor trying the studio without an account (DEC-047)."""
     from apps.content_packs.pipeline import _brand_color, _chips
-    photos, logos = _library(project)
-    brand = (poster.brand_color if poster else "") or _brand_color(project)
+    guest = project is None
+    photos, logos = ([], []) if guest else _library(project)
+    brand = (poster.brand_color if poster else "") or ("#1b4c8c" if guest else _brand_color(project))
     formats = Poster.KIND_FORMATS[kind]
     data = {
         "kind": kind,
@@ -154,7 +164,8 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template="", lo
         "print": {key: Poster.PRINT[key] for key in formats if key in Poster.PRINT},
         "pageLimits": Poster.MULTI_PAGE.get(kind),
         "posterId": poster.pk if poster else None,
-        "projectId": project.pk,
+        "projectId": GUEST if guest else project.pk,
+        "guest": guest,
         "packId": pack.pk if pack else None,
         "design": poster.design if poster else None,
         "start": {
@@ -169,27 +180,35 @@ def _editor(request, project, poster, pack, kind, fmt, event="", template="", lo
             "event": event if event in EVENT_TYPES else "",
             "template": template if TEMPLATE_ID.match(template or "") else "",
             "local": local if LOCAL_ID.match(local or "") else "",
+            "claim": bool(claim) and not guest,
         },
         "brand": brand,
-        "name": _business_name(project, pack),
-        "biz": business_info(project, pack),
+        "name": str(GUEST_BIZ["name"]) if guest else _business_name(project, pack),
+        "biz": {k: (str(v) if not isinstance(v, list) else v) for k, v in GUEST_BIZ.items()} if guest else business_info(project, pack),
         "chips": _chips(pack) if pack else [],
         "photos": photos,
         "logos": logos,
-        "importing": _import_active(project),
+        "importing": False if guest else _import_active(project),
         "urls": {
+            "save": "", "upload": "", "photos": "", "editor": reverse("core:studio_try"),
+            "claim": reverse("core:studio_claim"), "signup": reverse("signup"), "login": reverse("login"),
+        } if guest else {
             "save": reverse("creative_assets:design_save", args=[project.pk]),
             "upload": reverse("creative_assets:design_upload", args=[project.pk]),
             "photos": reverse("creative_assets:design_photos", args=[project.pk]),
             "editor": reverse("creative_assets:design_new", args=[project.pk]),
         },
+        "gate": {"after": settings.GUEST_GATE_AFTER, "hard": settings.GUEST_GATE_HARD} if guest else None,
     }
-    back = pack.get_absolute_url() if pack else f"{reverse('core:home')}?business={project.pk}#designs"
+    if guest:
+        back = reverse("core:home")
+    else:
+        back = pack.get_absolute_url() if pack else f"{reverse('core:home')}?business={project.pk}#designs"
     labels = dict(FORMAT_LABELS)
     if kind == Poster.Kind.EVENT:
         labels.update({"square": _("WhatsApp square"), "portrait": _("WhatsApp Status")})
     return render(request, "creative_assets/design_studio.html", {
-        "project": project, "poster": poster, "pack": pack, "data": data, "back_url": back,
+        "project": project, "poster": poster, "pack": pack, "data": data, "back_url": back, "guest": guest,
         "studio_title": KIND_TITLES[kind], "kind": kind,
         "format_choices": [(f, labels[f]) for f in formats],
     })
@@ -207,7 +226,20 @@ def design_new(request, project_pk):
     if fmt not in formats:
         fmt = formats[0]
     return _editor(request, project, None, _pack_for(project, request.GET.get("pack")), kind, fmt,
-                   request.GET.get("event", ""), request.GET.get("template", ""), request.GET.get("local", ""))
+                   request.GET.get("event", ""), request.GET.get("template", ""), request.GET.get("local", ""),
+                   claim=request.GET.get("claim") == "1")
+
+
+def kind_and_format(params):
+    """The studio kind and size asked for in a query string, falling back to the first one allowed."""
+    kind = params.get("kind") or Poster.Kind.POSTER
+    if kind not in Poster.KIND_FORMATS:
+        kind = Poster.Kind.POSTER
+    formats = Poster.KIND_FORMATS[kind]
+    fmt = params.get("format") or (Poster.Format.SQUARE if kind == Poster.Kind.POSTER else formats[0])
+    if fmt not in formats:
+        fmt = formats[0]
+    return kind, fmt
 
 
 @login_required

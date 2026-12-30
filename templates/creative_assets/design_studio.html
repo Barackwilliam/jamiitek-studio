@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load i18n static %}
 
-{% block title %}{{ studio_title }} · {{ project.name }} · JamiiTek{% endblock %}
+{% block title %}{{ studio_title }}{% if project %} · {{ project.name }}{% endif %} · JamiiTek{% endblock %}
 {% block main_class %}full ds-main{% endblock %}
 {% block body_class %}ds-page{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'vendor/qrcode/qrcode-1.4.4.js' %}" defer></script><script src="{% static 'js/design-themes.js' %}" defer></script><script src="{% static 'js/design-kinds.js' %}" defer></script><script src="{% static 'js/studio-store.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/design-studio.css' %}"><script src="{% static 'vendor/fabric/fabric-6.9.1.min.js' %}" defer></script><script src="{% static 'vendor/qrcode/qrcode-1.4.4.js' %}" defer></script><script src="{% static 'js/design-themes.js' %}" defer></script><script src="{% static 'js/design-kinds.js' %}" defer></script><script src="{% static 'js/studio-store.js' %}" defer></script><script src="{% static 'js/design-studio.js' %}" defer></script><script src="{% static 'js/guest-gate.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 {{ data|json_script:"ds-data" }}
@@ -12,6 +12,7 @@
   <div class="ds-top">
     <a class="ds-back" href="{{ back_url }}" aria-label="{% translate 'Back' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
     <div class="ds-title"><b>{{ studio_title }}</b><small id="ds-status" aria-live="polite"></small></div>
+    {% if guest %}<button type="button" class="gg-pill" id="gg-pill" data-gate-open="continue"><span class="gg-pill__dot" aria-hidden="true"></span><span class="gg-pill__long">{% translate "Trying free · Create an account to save" %}</span><span class="gg-pill__short">{% translate "Save free" %}</span></button>{% endif %}
     <label class="ds-size"><span class="sr-only">{% translate "Size" %}</span>
       <select id="ds-format"{% if format_choices|length < 2 %} disabled{% endif %}>
         {% for value, label in format_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
@@ -204,4 +205,6 @@
     </aside>
   </div>
 </div>
+{% if guest %}{% include "creative_assets/_guest_gate.html" %}{% endif %}
+<div class="gg-toast" id="gg-toast" role="status" hidden>{% include "includes/check_icon.html" %}<span>{% translate "You are in. Your design is now saved in your account on this device." %}</span></div>
 {% endblock %}

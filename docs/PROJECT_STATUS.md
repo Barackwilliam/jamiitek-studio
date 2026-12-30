@@ -634,6 +634,13 @@ The owner then asked for jamiitek.com's header, sidebar and footer and a more mo
 - Tests: home shows the five photos, preloads only the first and loads `home.js`; every hero photo exists in both sizes; home still makes 0 queries.
 - Manual, in Qt WebEngine at 390 x 844 and 1280 x 720: the curtain opens each photo, the headline stays readable, the tag and bars do not overlap, no sideways scroll.
 
+### 4.31 Verification record: editing before sign-up and the sign-up window (DEC-047)
+
+- Date: 2026-12-30. Branch `claude/guest-editing`.
+- Changed: `apps/creative_assets/guest.py` (new), `design_views.py` (editor without a project, `kind_and_format`), `apps/core/urls.py`, `apps/core/landing.py`, `apps/accounts/views.py` (JSON answers), `config/settings.py` (`GUEST_GATE_AFTER`, `GUEST_GATE_HARD`), `templates/creative_assets/design_studio.html`, `_guest_gate.html` (new), `static/js/design-studio.js`, `static/js/guest-gate.js` (new), `static/css/design-studio.css`, tests.
+- Tests: `creative_assets/tests/test_guest.py` (guest page data, nothing stored, settings, redirect for signed-in people, JSON sign-up and log-in, claim) and the home page test. Full suite OK.
+- Manual, in Qt WebEngine at 1366 x 820 and 390 x 800: five changes open the window over the editor (bottom sheet on phones), sign-up inside it, the editor opens again in the new account with the changed words kept, and the "You are in" note shows.
+
 ## 9. Development Session Handoff
 
 At the end of each meaningful development session, record:

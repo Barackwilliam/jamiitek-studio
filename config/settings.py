@@ -265,6 +265,11 @@ MAX_AUDIO_BYTES = int(os.environ.get("MAX_AUDIO_BYTES", str(15 * 1024 * 1024)))
 
 # Largest image a user may upload or import.
 MAX_IMAGE_BYTES = int(os.environ.get("MAX_IMAGE_BYTES", str(8 * 1024 * 1024)))
+# Visitors may edit a template without an account (DEC-047). After this many changes a small window asks them
+# to create a free account or log in. With GUEST_GATE_HARD off they may close it once and keep going; saving and
+# downloading always need an account.
+GUEST_GATE_AFTER = max(1, int(os.environ.get("GUEST_GATE_AFTER", "5")))
+GUEST_GATE_HARD = os.environ.get("GUEST_GATE_HARD", "").lower() in ("1", "true", "yes")
 
 # Videos are a test feature for now (DEC-037): each one is deleted, file and
 # record, this many hours after it was finished.
