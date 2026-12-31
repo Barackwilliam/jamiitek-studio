@@ -113,7 +113,7 @@ Maamuzi kamili yako `docs/DECISIONS.md` (DEC-001 hadi DEC-048); hapa ni muhtasar
 
 ## ✅ Hali ilivyo sasa
 Imekamilika (kwa tests, kulingana na `docs/PROJECT_STATUS.md`):
-- Salamu ya Mwaka Mpya 2027 (fataki + kadi, SW/EN, mara moja kwa kila kikao, inajifunga baada ya sekunde 8): `static/js/newyear.js`, inapakiwa na `templates/base.html`. Template inaipakia tarehe 1 Jan 2027 tu (saa za EAT), JS inajizima 2 Jan 00:00 EAT; ondoa baada ya siku hiyo.
+- Salamu ya Mwaka Mpya 2027 (fataki + kadi, SW/EN, mara moja kwa kila kikao, inajifunga baada ya sekunde 8): `static/js/newyear.js`, inapakiwa na `templates/base.html`. Template inaipakia tarehe 1-7 Jan 2027 tu (saa za EAT, wiki 1 kwa ombi la mmiliki), JS inajizima 8 Jan 00:00 EAT; ondoa baada ya hapo.
 - Msingi wa Django, akaunti, miradi, uchambuzi wa tovuti za HTML + guest scan, business profile, concepts/scripts za AI, maktaba ya picha + posta, video za MP4, content pack
 - Design studio ya browser, templates za awamu 1, dashibodi kama Canva, designs kwenye kifaa, home ya umma yenye templates halisi na picha zinazoteleza, kuhariri kabla ya kujisajili, kadi ya "No website?"
 - SSO ya Manage + `/api/admin/summary/`, `/api/pitch-poster/` kwa LeadScout
